@@ -11,6 +11,7 @@ class Offer extends Model
 
     protected $fillable = [
         'title',
+        'category',
         'description',
         'original_price',
         'discounted_price',

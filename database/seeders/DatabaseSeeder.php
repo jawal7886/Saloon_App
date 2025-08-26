@@ -5,6 +5,7 @@ namespace Database\Seeders;
 use App\Models\User;
 // use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\DB;
 
 class DatabaseSeeder extends Seeder
 {
@@ -20,7 +21,19 @@ class DatabaseSeeder extends Seeder
             'email' => 'test@example.com',
         ]);
 
-        // Call the ServiceSeeder
+        // Seed fixed enum categories
+        $categories = [
+            'haircut', 'beard', 'shave', 'facial', 'massage', 'hair_color', 'kids', 'package', 'waxing', 'threading',
+        ];
+        foreach ($categories as $name) {
+            DB::table('categories')->updateOrInsert(['name' => $name], [
+                'is_active' => true,
+                'updated_at' => now(),
+                'created_at' => now(),
+            ]);
+        }
+
+        // Call other seeders
         $this->call([
             ServiceSeeder::class,
         ]);

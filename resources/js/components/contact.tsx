@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import CountryCodeSelect from './CountryCodeSelect';
 
 const iconClass = "w-5 h-5 inline-block align-text-bottom mr-3 text-[#D4AF37]";
 
@@ -26,6 +27,7 @@ const Contact = () => {
   const [form, setForm] = useState({
     name: '',
     phone: '',
+    countryCode: '+92',
     email: '',
     subject: '',
     urgency: 'medium',
@@ -35,6 +37,7 @@ const Contact = () => {
   const [submitted, setSubmitted] = useState(false);
   const [isAnimating, setIsAnimating] = useState(false);
   const [error, setError] = useState('');
+  const [fieldErrors, setFieldErrors] = useState({ email: '', phone: '' } as any);
 
   // Fetch contact information from API
   useEffect(() => {
@@ -43,13 +46,50 @@ const Contact = () => {
 
   const fetchContactInfo = async () => {
     try {
-      const response = await fetch('/api/contact/info');
-      if (response.ok) {
-        const data = await response.json();
-        setContactInfo(data);
-      } else {
-        console.error('Failed to fetch contact info');
+      // Fetch both sources
+      const [salonRes, contactRes] = await Promise.all([
+        fetch('/api/salons', { headers: { 'Accept': 'application/json' } as HeadersInit }),
+        fetch('/api/contact/info', { headers: { 'Accept': 'application/json' } as HeadersInit })
+      ]);
+
+      let salon: any = null;
+      if (salonRes && salonRes.ok) {
+        const arr = await salonRes.json();
+        if (Array.isArray(arr) && arr.length > 0) salon = arr[0];
       }
+
+      let contact: ContactInfo | null = null;
+      if (contactRes && contactRes.ok) {
+        contact = await contactRes.json();
+      }
+
+      const salonHours = (() => {
+        try {
+          if (!salon || !salon.hours) return {};
+          if (typeof salon.hours === 'object') return salon.hours;
+          return JSON.parse(salon.hours as string);
+        } catch (_) { return {}; }
+      })();
+
+      const merged: ContactInfo = {
+        business_name: (salon?.name || contact?.business_name || 'Our Salon') as string,
+        address: (salon?.address || contact?.address || '') as string,
+        phone: (salon?.phone1 || salon?.phone2 || contact?.phone || '') as string,
+        email: (salon?.email1 || salon?.email2 || contact?.email || '') as string,
+        website: (contact?.website || '') as string,
+        business_hours: {
+          monday: (salonHours?.monday || contact?.business_hours?.monday || '') as string,
+          tuesday: (salonHours?.tuesday || contact?.business_hours?.tuesday || '') as string,
+          wednesday: (salonHours?.wednesday || contact?.business_hours?.wednesday || '') as string,
+          thursday: (salonHours?.thursday || contact?.business_hours?.thursday || '') as string,
+          friday: (salonHours?.friday || contact?.business_hours?.friday || '') as string,
+          saturday: (salonHours?.saturday || contact?.business_hours?.saturday || '') as string,
+          sunday: (salonHours?.sunday || contact?.business_hours?.sunday || '') as string,
+        },
+        additional_info: (contact?.additional_info || 'Walk ins Welcome') as string,
+      };
+
+      setContactInfo(merged);
     } catch (error) {
       console.error('Error fetching contact info:', error);
     } finally {
@@ -57,14 +97,40 @@ const Contact = () => {
     }
   };
 
+  const getPhoneMaxLen = (cc: string) => (cc === '+92' ? 10 : 15);
+  const validateEmail = (email: string) => {
+    const emailRegex = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[A-Za-z]{2,}$/;
+    if (!email) return 'Email is required';
+    if (!emailRegex.test(email)) return 'Invalid email format';
+    return '';
+  };
+  const validatePhone = (cc: string, local: string) => {
+    const digits = (local || '').replace(/\D/g, '');
+    if (!digits) return 'Phone is required';
+    if (cc === '+92') {
+      if (!/^\d{10}$/.test(digits)) return 'Enter 10 digits (no leading 0)';
+      return '';
+    }
+    if (!/^\d{10,15}$/.test(digits)) return 'Enter 10-15 digits';
+    return '';
+  };
+
   const handleChange = (e) => {
-    setForm({ ...form, [e.target.name]: e.target.value });
+    const { name, value } = e.target;
+    setForm({ ...form, [name]: value });
+    if (name === 'email') setFieldErrors((p: any) => ({ ...p, email: '' }));
+    if (name === 'phone') setFieldErrors((p: any) => ({ ...p, phone: '' }));
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     setIsAnimating(true);
     setError('');
+    // client-side validation
+    const emailErr = validateEmail(form.email);
+    const phoneErr = validatePhone(form.countryCode, form.phone);
+    setFieldErrors({ email: emailErr, phone: phoneErr });
+    if (emailErr || phoneErr) { setIsAnimating(false); return; }
 
     try {
       const response = await fetch('/api/contact/message', {
@@ -73,7 +139,10 @@ const Contact = () => {
           'Content-Type': 'application/json',
           'Accept': 'application/json',
         },
-        body: JSON.stringify(form)
+        body: JSON.stringify({
+          ...form,
+          phone: `${form.countryCode}${(form.phone || '').replace(/\D/g,'')}`
+        })
       });
 
       if (response.ok) {
@@ -81,6 +150,7 @@ const Contact = () => {
         setForm({
           name: '',
           phone: '',
+          countryCode: '+92',
           email: '',
           subject: '',
           urgency: 'medium',
@@ -296,7 +366,7 @@ const Contact = () => {
                   <h4 className="text-xl font-bold text-[#2F2F2F] mb-2">Message Sent Successfully!</h4>
                   <p className="text-[#2F2F2F]">Thank you for contacting us! We'll get back to you within 24 hours.</p>
                   <button 
-                    onClick={() => {setSubmitted(false); setForm({name: '', phone: '', email: '', subject: '', urgency: 'medium', appointment_type: 'other', message: ''})}}
+                    onClick={() => {setSubmitted(false); setForm({name: '', phone: '', countryCode: '+92', email: '', subject: '', urgency: 'medium', appointment_type: 'other', message: ''})}}
                     className="mt-6 text-[#D4AF37] font-semibold hover:text-[#B8860B] transition-colors duration-300"
                   >
                     Send Another Message
@@ -324,17 +394,39 @@ const Contact = () => {
                   </div>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <div>
+                    <div className="sm:col-span-2">
                       <label className="block text-[#2F2F2F] font-bold mb-2 text-sm uppercase tracking-wide">Phone*</label>
-                      <input 
-                        type="tel" 
-                        name="phone" 
-                        required 
-                        value={form.phone} 
-                        onChange={handleChange}
-                        className="w-full border-2 border-gray-200 rounded-xl px-4 py-3 focus:outline-none focus:border-[#D4AF37] focus:ring-4 focus:ring-[#D4AF37]/20 transition-all duration-300 text-[#2F2F2F] placeholder-gray-400"
-                        placeholder={displayContactInfo.phone}
-                      />
+                      <div className="flex space-x-2">
+                        <div className="w-40 md:w-48">
+                          <CountryCodeSelect
+                            value={form.countryCode}
+                            onChange={(value) => {
+                              const digits = (form.phone || '').replace(/\D/g,'');
+                              const maxLen = getPhoneMaxLen(value);
+                              setForm({...form, countryCode: value, phone: digits.slice(0, maxLen)});
+                              setFieldErrors((p: any) => ({ ...p, phone: '' }));
+                            }}
+                          />
+                        </div>
+                        <div className="flex-1">
+                          <input 
+                            type="tel" 
+                            name="phone" 
+                            required 
+                            value={form.phone} 
+                            onChange={(e) => {
+                              const digits = (e.target.value || '').replace(/\D/g,'');
+                              const maxLen = getPhoneMaxLen(form.countryCode);
+                              setForm({...form, phone: digits.slice(0, maxLen)});
+                              setFieldErrors((p: any) => ({ ...p, phone: '' }));
+                            }}
+                            onBlur={() => setFieldErrors((p: any) => ({ ...p, phone: validatePhone(form.countryCode, form.phone) }))}
+                            className="w-full border-2 border-gray-200 rounded-xl px-4 py-3 focus:outline-none focus:border-[#D4AF37] focus:ring-4 focus:ring-[#D4AF37]/20 transition-all duration-300 text-[#2F2F2F] placeholder-gray-400"
+                            placeholder="Enter your phone number"
+                          />
+                          {fieldErrors.phone && (<p className="text-red-600 text-xs mt-1">{fieldErrors.phone}</p>)}
+                        </div>
+                      </div>
                     </div>
                     <div>
                       <label className="block text-[#2F2F2F] font-bold mb-2 text-sm uppercase tracking-wide">Email*</label>
@@ -344,9 +436,11 @@ const Contact = () => {
                         required 
                         value={form.email} 
                         onChange={handleChange}
+                        onBlur={() => setFieldErrors((p: any) => ({ ...p, email: validateEmail(form.email) }))}
                         className="w-full border-2 border-gray-200 rounded-xl px-4 py-3 focus:outline-none focus:border-[#D4AF37] focus:ring-4 focus:ring-[#D4AF37]/20 transition-all duration-300 text-[#2F2F2F] placeholder-gray-400"
                         placeholder={displayContactInfo.email}
                       />
+                      {fieldErrors.email && (<p className="text-red-600 text-xs mt-1">{fieldErrors.email}</p>)}
                     </div>
                   </div>
 

@@ -9,7 +9,19 @@ return new class extends Migration {
     {
         Schema::create('categories', function (Blueprint $table) {
             $table->id();
-            $table->string('name')->unique();
+            // Use ENUM to constrain category names to a fixed set
+            $table->enum('name', [
+                'haircut',
+                'beard',
+                'shave',
+                'facial',
+                'massage',
+                'hair_color',
+                'kids',
+                'package',
+                'waxing',
+                'threading'
+            ])->unique();
             $table->boolean('is_active')->default(true);
             $table->timestamps();
         });

@@ -19,7 +19,19 @@ const SECTIONS = [
     { key: 'POS', label: 'POS' }
 ];
 
-const Sidebar: React.FC<SidebarProps> = ({ activeSection, setActiveSection, onBack }) => {
+const Sidebar = ({ activeSection, setActiveSection, onBack }: SidebarProps) => {
+    const handleClick = (sectionKey: string) => {
+        setActiveSection(sectionKey);
+        try {
+            const base = '/admin';
+            const slug = encodeURIComponent(sectionKey);
+            const nextUrl = sectionKey === 'basic' ? base : `${base}/${slug}`;
+            if (window.location.pathname !== nextUrl) {
+                window.history.pushState({}, '', nextUrl);
+            }
+        } catch (_) {}
+    };
+
     return (
         <aside className="w-64 bg-white border-r border-gray-200 shadow-lg flex flex-col py-8 px-4">
             <h2 className="text-xl font-bold text-[#8B4513] mb-8 flex items-center gap-2">
@@ -33,7 +45,7 @@ const Sidebar: React.FC<SidebarProps> = ({ activeSection, setActiveSection, onBa
                 {SECTIONS.map(section => (
                     <button
                         key={section.key}
-                        onClick={() => setActiveSection(section.key)}
+                        onClick={() => handleClick(section.key)}
                         className={`text-left px-4 py-2 rounded-lg font-semibold transition-all duration-200 ${activeSection === section.key ? 'bg-[#D4AF37] text-white shadow' : 'text-[#8B4513] hover:bg-[#D4AF37]/10'}`}
                     >
                         {section.label}

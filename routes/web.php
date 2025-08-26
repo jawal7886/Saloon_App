@@ -15,6 +15,10 @@ Route::get('/', function () {
     return view('welcome');
 });
 
+// Serve the SPA at /admin and any nested admin paths
+Route::view('/admin', 'welcome');
+Route::view('/admin/{any}', 'welcome')->where('any', '.*');
+
 Route::get('/debugbar-test', function () {
     \Barryvdh\Debugbar\Facades\Debugbar::info('This is a test message');
     return view('debugbar-test');

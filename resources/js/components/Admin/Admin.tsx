@@ -71,7 +71,7 @@ function getCsrfToken() {
 
 const Admin = ({ onBack }: AdminProps) => {
     const [salonDetails, setSalonDetails] = useState({
-        name: '', tagLine: '', logo: '', address: '', phone1: '', phone2: '', email1: '', email2: '',
+        name: '', tagLine: '', logo: '', background_image: '', address: '', addressPicked: false, phone1: '', phone2: '', email1: '', email2: '',
         hours: { monday: '', tuesday: '', wednesday: '', thursday: '', friday: '', saturday: '', sunday: '' },
         description: '', socialMedia: { facebook: '', instagram: '', twitter: '' }, services: []
     });
@@ -81,11 +81,40 @@ const Admin = ({ onBack }: AdminProps) => {
     const [messageType, setMessageType] = useState('success');
     const [activeSection, setActiveSection] = useState('basic');
     
+    // Sync active section with URL (/admin or /admin/<Section>)
+    useEffect(() => {
+        const applyFromPath = () => {
+            const path = window.location.pathname;
+            if (path.startsWith('/admin/')) {
+                const segment = decodeURIComponent(path.replace('/admin/', ''));
+                if (segment) {
+                    setActiveSection(segment);
+                }
+            } else if (path === '/admin') {
+                setActiveSection('basic');
+            }
+        };
+        applyFromPath();
+        const onPop = () => applyFromPath();
+        window.addEventListener('popstate', onPop);
+        return () => window.removeEventListener('popstate', onPop);
+    }, []);
+
+    useEffect(() => {
+        // push URL when activeSection changes inside admin
+        try {
+            const base = '/admin';
+            const next = activeSection === 'basic' ? base : `${base}/${encodeURIComponent(activeSection)}`;
+            if (window.location.pathname !== next) {
+                window.history.replaceState({}, '', next);
+            }
+        } catch (_) {}
+    }, [activeSection]);
+    
     const [editingService, setEditingService] = useState(null);
-    const [viewingService, setViewingService] = useState(null);
+    // View service modal removed
     const [deletingService, setDeletingService] = useState(null);
     const [showServiceForm, setShowServiceForm] = useState(false);
-    const [showViewForm, setShowViewForm] = useState(false);
     const [showDeleteForm, setShowDeleteForm] = useState(false);
     const [serviceLoading, setServiceLoading] = useState(false);
     const [serviceFormData, setServiceFormData] = useState({
@@ -125,61 +154,140 @@ const Admin = ({ onBack }: AdminProps) => {
         fetchContactMessages();
     }, []);
 
+    const fetchWithTimeout = async (input: RequestInfo | URL, init?: RequestInit, timeoutMs = 5000) => {
+        const controller = new AbortController();
+        const id = setTimeout(() => controller.abort(), timeoutMs);
+        try {
+            const resp = await fetch(input, { ...(init || {}), signal: controller.signal });
+            return resp;
+        } finally {
+            clearTimeout(id);
+        }
+    };
+
     const fetchSalonDetails = async () => {
         setIsLoading(true);
         try {
-            const response = await fetch(`/api/${API_URL}`, {
+            // Fetch salon details first and render immediately (don't block on services)
+            const salonPromise = (async () => {
+                try {
+                    return await fetchWithTimeout(`/api/${API_URL}`, {
                 method: 'GET',
                 headers: {
                     'Content-Type': 'application/json',
                     'Accept': 'application/json',
-                    'X-CSRF-TOKEN': getCsrfToken(),
                 } as HeadersInit,
-            });
-
-            if (response.ok) {
-                const data = await response.json();
-                if (data && data.length > 0) {
-                    const salon = data[0];
-                    // Fetch services from backend
-                    const servicesRes = await fetch('/api/services', {
+                    }, 3000);
+                } catch (e: any) {
+                    if (e?.name === 'AbortError') {
+                        return await fetch(`/api/${API_URL}`, {
                         method: 'GET',
                         headers: {
                             'Content-Type': 'application/json',
                             'Accept': 'application/json',
                         } as HeadersInit,
                     });
-                    let services = [];
-                    if (servicesRes.ok) {
-                        const servicesData = await servicesRes.json();
-                        // Transform the database structure to match frontend expectations
-                        services = servicesData.map((service: any) => ({
-                            id: service.id.toString(),
-                            name: service.name,
-                            description: service.description || '',
-                            price: parseFloat(service.price),
-                            duration: service.duration,
-                            category: service.category,
-                            image: service.image || '',
-                            isActive: service.is_active || service.isActive || true
-                        }));
                     }
+                    throw e;
+                }
+            })();
+            const salonRes = await salonPromise;
+            if (salonRes && salonRes.ok) {
+                const data = await salonRes.json();
+                if (data && data.length > 0) {
+                    const salon = data[0];
                     setSalonId(salon.id);
+                    // Normalize hours/social values whether stored as JSON string or object
+                    const normalizedHours = (() => {
+                        try {
+                            if (!salon || !salon.hours) return { monday: '', tuesday: '', wednesday: '', thursday: '', friday: '', saturday: '', sunday: '' };
+                            if (typeof salon.hours === 'object') return salon.hours;
+                            return JSON.parse(salon.hours);
+                        } catch (_) {
+                            return { monday: '', tuesday: '', wednesday: '', thursday: '', friday: '', saturday: '', sunday: '' };
+                        }
+                    })();
+                    const normalizedSocial = (() => {
+                        try {
+                            if (!salon || !salon.social_media) return { facebook: '', instagram: '', twitter: '' };
+                            if (typeof salon.social_media === 'object') return salon.social_media;
+                            return JSON.parse(salon.social_media);
+                        } catch (_) {
+                            return { facebook: '', instagram: '', twitter: '' };
+                        }
+                    })();
+
                     setSalonDetails({
                         name: salon.name || '',
                         tagLine: salon.tag_line || '',
                         logo: salon.logo || '',
+                        background_image: salon.background_image || '',
                         address: salon.address || '',
+                        addressPicked: !!(salon.address && String(salon.address).trim().length > 0),
                         phone1: salon.phone1 || '',
                         phone2: salon.phone2 || '',
                         email1: salon.email1 || '',
                         email2: salon.email2 || '',
-                        hours: salon.hours ? JSON.parse(salon.hours) : { monday: '', tuesday: '', wednesday: '', thursday: '', friday: '', saturday: '', sunday: '' },
+                        hours: normalizedHours,
                         description: salon.description || '',
-                        socialMedia: salon.social_media ? JSON.parse(salon.social_media) : { facebook: '', instagram: '', twitter: '' },
-                        services: services // <-- Set fetched services here!
+                        socialMedia: normalizedSocial,
+                        services: []
                     });
+                    // Prefill Contact section with Store Info if contact fields are empty
+                    setContactInfo(prev => ({
+                        business_name: prev.business_name || salon.name || '',
+                        address: prev.address || salon.address || '',
+                        phone: prev.phone || salon.phone1 || salon.phone2 || '',
+                        email: prev.email || salon.email1 || salon.email2 || '',
+                        website: prev.website || '',
+                        business_hours: {
+                            monday: prev.business_hours?.monday || normalizedHours.monday || '',
+                            tuesday: prev.business_hours?.tuesday || normalizedHours.tuesday || '',
+                            wednesday: prev.business_hours?.wednesday || normalizedHours.wednesday || '',
+                            thursday: prev.business_hours?.thursday || normalizedHours.thursday || '',
+                            friday: prev.business_hours?.friday || normalizedHours.friday || '',
+                            saturday: prev.business_hours?.saturday || normalizedHours.saturday || '',
+                            sunday: prev.business_hours?.sunday || normalizedHours.sunday || ''
+                        },
+                        additional_info: prev.additional_info || ''
+                    }));
+                    // Fetch services in the background and update state when ready
+                    (async () => {
+                        try {
+                            const svcRes = await fetch('/api/services', {
+                                method: 'GET',
+                                headers: {
+                                    'Content-Type': 'application/json',
+                                    'Accept': 'application/json',
+                                } as HeadersInit,
+                            });
+                            if (svcRes.ok) {
+                                const servicesData = await svcRes.json();
+                                const services = servicesData.map((service: any) => ({
+                                    id: service.id.toString(),
+                                    name: service.name,
+                                    description: service.description || '',
+                                    price: parseFloat(service.price),
+                                    duration: service.duration,
+                                    category: service.category,
+                                    image: service.image || '',
+                                    isActive: (service.is_active !== undefined && service.is_active !== null)
+                                        ? Boolean(Number(service.is_active))
+                                        : ((service.isActive !== undefined && service.isActive !== null)
+                                            ? Boolean(service.isActive)
+                                            : true)
+                                }));
+                                setSalonDetails(prev => ({ ...prev, services }));
+                            }
+                        } catch (_) { /* ignore */ }
+                    })();
+                } else {
+                    setMessage('No salon found. Please create one.');
+                    setMessageType('error');
                 }
+            } else {
+                setMessage(`Error loading salon details`);
+                setMessageType('error');
             }
         } catch (error) {
             console.error('Error fetching salon details:', error);
@@ -210,14 +318,58 @@ const Admin = ({ onBack }: AdminProps) => {
 
     const handleSubmit = async (e: any) => {
         e.preventDefault();
-        setIsLoading(true);
         setMessage('');
+
+        // Client-side validation
+        const emailRegex = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[A-Za-z]{2,}$/;
+        const basePhoneRegex = /^\d{10,15}$/; // fallback rule
+
+        const digits1 = (salonDetails.phone1 || '').replace(/\D/g, '');
+        const digits2 = (salonDetails.phone2 || '').replace(/\D/g, '');
+        const isPK1 = (salonDetails.phone1 || '').startsWith('+92');
+        const isPK2 = (salonDetails.phone2 || '').startsWith('+92');
+        const localPhone1 = isPK1 ? digits1.slice(-11) : digits1.slice(-15);
+        const localPhone2 = isPK2 ? digits2.slice(-11) : digits2.slice(-15);
+
+        const requiredMap: Record<string, string> = {
+            Name: (salonDetails.name || '').trim(),
+            'Tag Line': (salonDetails.tagLine || '').trim(),
+            'Primary Email': (salonDetails.email1 || '').trim(),
+            'Primary Phone': (localPhone1 || '').trim(),
+            Address: (salonDetails.address || '').trim(),
+        };
+        const missingKeys = Object.keys(requiredMap).filter((k) => !requiredMap[k]);
+        const requiredMissing = missingKeys.length > 0;
+        const email1Invalid = !!(salonDetails.email1 && !emailRegex.test(salonDetails.email1));
+        const email2Invalid = !!(salonDetails.email2 && !emailRegex.test(salonDetails.email2));
+        const phone1Invalid = !!(localPhone1 && !(isPK1 ? /^\d{11}$/.test(localPhone1) : basePhoneRegex.test(localPhone1)));
+        const phone2Invalid = !!(localPhone2 && !(isPK2 ? /^\d{11}$/.test(localPhone2) : basePhoneRegex.test(localPhone2)));
+
+        if (requiredMissing) {
+            setMessage(`Please complete all required fields: ${missingKeys.join(', ')}.`);
+            setMessageType('error');
+            return;
+        }
+        const addressPicked = (salonDetails as any).addressPicked === true || (salonDetails as any).addressPicked === 'true';
+        if (!addressPicked) {
+            setMessage('Please pick the address on the map.');
+            setMessageType('error');
+            return;
+        }
+        if (email1Invalid || email2Invalid || phone1Invalid || phone2Invalid) {
+            setMessage('Please fix validation errors before saving.');
+            setMessageType('error');
+            return;
+        }
+
+        setIsLoading(true);
 
         try {
             const payload = {
                 name: salonDetails.name,
                 tag_line: salonDetails.tagLine,
                 logo: salonDetails.logo,
+                background_image: salonDetails.background_image,
                 address: salonDetails.address,
                 phone1: salonDetails.phone1,
                 phone2: salonDetails.phone2,
@@ -300,10 +452,7 @@ const Admin = ({ onBack }: AdminProps) => {
         setShowServiceForm(true);
     };
 
-    const handleViewService = (service: Service) => {
-        setViewingService(service);
-        setShowViewForm(true);
-    };
+    // View handler removed
 
     const handleDeleteServiceClick = (service: Service) => {
         setDeletingService(service);
@@ -810,14 +959,11 @@ const Admin = ({ onBack }: AdminProps) => {
                             serviceLoading={serviceLoading}
                             showServiceForm={showServiceForm}
                             editingService={editingService}
-                            viewingService={viewingService}
                             deletingService={deletingService}
-                            showViewForm={showViewForm}
                             showDeleteForm={showDeleteForm}
                             serviceFormData={serviceFormData}
                             handleAddService={handleAddService}
                             handleEditService={handleEditService}
-                            handleViewService={handleViewService}
                             handleDeleteServiceClick={handleDeleteServiceClick}
                             handleDeleteService={handleDeleteService}
                             handleServiceFormChange={handleServiceFormChange}
@@ -825,8 +971,6 @@ const Admin = ({ onBack }: AdminProps) => {
                             toggleServiceStatus={toggleServiceStatus}
                             setShowServiceForm={setShowServiceForm}
                             setEditingService={setEditingService}
-                            setShowViewForm={setShowViewForm}
-                            setViewingService={setViewingService}
                             setShowDeleteForm={setShowDeleteForm}
                             setDeletingService={setDeletingService}
                         />

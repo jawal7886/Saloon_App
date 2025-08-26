@@ -1,10 +1,12 @@
-import React, { useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import axios from 'axios';
+import CountryCodeSelect from '../CountryCodeSelect';
 
 interface BookingFormData {
   name: string;
   email: string;
   phone: string;
+  countryCode: string;
   service: string;
   date: string;
   time: string;
@@ -19,23 +21,21 @@ interface BookingProps {
   isLoggedIn: boolean;
 }
 
-const services = [
-  { id: 'basic-cut', name: 'Basic Cut', price: 25, duration: '20 min' },
-  { id: 'premium-cut', name: 'Premium Cut', price: 35, duration: '40 min' },
-  { id: 'luxury-package', name: 'Luxury Package', price: 55, duration: '60 min' },
-  { id: 'vip-experience', name: 'VIP Experience', price: 85, duration: '75 min' },
-  { id: 'beard-trim', name: 'Beard Trim', price: 15, duration: '15 min' },
-  { id: 'hair-color', name: 'Hair Color', price: 45, duration: '90 min' },
-  { id: 'spa-treatment', name: 'Spa Treatment', price: 30, duration: '30 min' },
-  { id: 'head-massage', name: 'Head Massage', price: 20, duration: '20 min' }
-];
+interface BookingService {
+  id: string;
+  name: string;
+  price: number;
+  duration: string;
+  category: string;
+}
 
-const barbers = [
-  { id: 'mike', name: 'Mike Johnson', specialty: 'Classic Cuts' },
-  { id: 'david', name: 'David Smith', specialty: 'Modern Styles' },
-  { id: 'james', name: 'James Wilson', specialty: 'Beard Specialist' },
-  { id: 'robert', name: 'Robert Brown', specialty: 'Hair Color Expert' }
-];
+interface BookingBarber {
+  id: string;
+  name: string;
+  specialty?: string;
+}
+
+// Barbers are loaded dynamically from the API
 
 const timeSlots = [
   '09:00', '09:30', '10:00', '10:30', '11:00', '11:30',
@@ -48,31 +48,108 @@ interface BookingAllProps extends BookingProps {
 }
 
 const Booking = ({ isOpen, onClose, onRequireLogin, isLoggedIn, onLoginAndBook }: BookingAllProps) => {
-  const [formData, setFormData] = useState<BookingFormData>({
+  const [formData, setFormData] = useState({
     name: '',
     email: '',
     phone: '',
+    countryCode: '+92',
     service: '',
     date: '',
     time: '',
     barber: '',
     notes: ''
-  });
+  } as BookingFormData);
 
-  const [errors, setErrors] = useState<Partial<BookingFormData>>({});
+  const [errors, setErrors] = useState({} as any);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [services, setServices] = useState([] as BookingService[]);
+  const CATEGORY_OPTIONS = ['haircut','beard','shave','facial','massage','hair_color','kids','package','waxing','threading'];
+  const [activeCategory, setActiveCategory] = useState('all');
+  const [barbers, setBarbers] = useState([] as BookingBarber[]);
 
-  const handleInputChange = (field: keyof BookingFormData, value: string) => {
-    setFormData(prev => ({ ...prev, [field]: value }));
+  // Load services from API and build categories
+  useEffect(() => {
+    const load = async () => {
+      try {
+        const res = await axios.get('/api/services', { headers: { Accept: 'application/json' } });
+        // Support multiple API response shapes
+        const raw = Array.isArray(res.data)
+          ? res.data
+          : (Array.isArray((res.data as any)?.data) ? (res.data as any).data : []);
+        const list: BookingService[] = Array.isArray(raw)
+          ? raw
+              .map((s: any) => ({
+                id: String(s.id),
+                name: s.name,
+                price: parseFloat(s.price),
+                duration: s.duration,
+                category: s.category || 'General'
+              }))
+          : [];
+        setServices(list);
+      } catch (e) {
+        // keep static empty list on error
+        setServices([]);
+      }
+      try {
+        const res = await axios.get('/api/barbers', { headers: { Accept: 'application/json' } });
+        const raw = Array.isArray(res.data)
+          ? res.data
+          : (Array.isArray((res.data as any)?.data) ? (res.data as any).data : []);
+        const mapped: BookingBarber[] = Array.isArray(raw)
+          ? raw.map((b: any) => ({
+              id: String(b.id),
+              name: b.name || `${b.first_name || ''} ${b.last_name || ''}`.trim(),
+              specialty: b.specialty || b.role || ''
+            }))
+          : [];
+        setBarbers(mapped);
+      } catch (e) {
+        setBarbers([]);
+      }
+    };
+    load();
+  }, []);
+
+  const categories = useMemo(() => {
+    return ['all', ...CATEGORY_OPTIONS];
+  }, []);
+
+  const visibleServices = useMemo(() => {
+    if (activeCategory === 'all') return services;
+    return services.filter(s => (s.category || '').toLowerCase() === activeCategory);
+  }, [services, activeCategory]);
+
+  const handleInputChange = (field: keyof BookingFormData, value: any) => {
+    setFormData(prev => ({ ...prev, [field]: value as any }));
     // Clear error when user starts typing
     if (errors[field]) {
       setErrors(prev => ({ ...prev, [field]: '' }));
     }
   };
 
+  const getPhoneMaxLen = (cc: string) => (cc === '+92' ? 10 : 15);
+  const validateEmailInline = (email: string) => {
+    const emailRegex = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[A-Za-z]{2,}$/;
+    if (!email) return 'Email is required';
+    if (!emailRegex.test(email)) return 'Email is invalid';
+    return '';
+  };
+  const validatePhoneInline = (cc: string, local: string) => {
+    const digits = (local || '').replace(/\D/g, '');
+    if (!digits) return 'Phone is required';
+    if (cc === '+92') {
+      if (!/^\d{10}$/.test(digits)) return 'Pakistan numbers must be 10 digits (no leading 0)';
+      return '';
+    }
+    if (!/^\d{10,15}$/.test(digits)) return 'Enter 10-15 digits for phone number';
+    return '';
+  };
+
   const validateForm = (): boolean => {
-    const newErrors: Partial<BookingFormData> = {};
+    const newErrors: any = {};
     const missingFields: string[] = [];
+    const emailRegex = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[A-Za-z]{2,}$/;
 
     if (!formData.name.trim()) {
       newErrors.name = 'Name is required';
@@ -81,15 +158,22 @@ const Booking = ({ isOpen, onClose, onRequireLogin, isLoggedIn, onLoginAndBook }
     if (!formData.email.trim()) {
       newErrors.email = 'Email is required';
       missingFields.push('Email');
-    } else if (!/\S+@\S+\.\S+/.test(formData.email)) {
+    } else if (!emailRegex.test(formData.email)) {
       newErrors.email = 'Email is invalid';
       missingFields.push('Valid Email');
     }
-    if (!formData.phone.trim()) {
+    const phoneDigits = (formData.phone || '').replace(/\D/g, '');
+    if (!phoneDigits) {
       newErrors.phone = 'Phone is required';
       missingFields.push('Phone Number');
+    } else {
+      if (formData.countryCode === '+92') {
+        if (!/^\d{10}$/.test(phoneDigits)) newErrors.phone = 'Pakistan numbers must be 10 digits (no leading 0)';
+      } else if (!/^\d{10,15}$/.test(phoneDigits)) {
+        newErrors.phone = 'Enter 10-15 digits for phone number';
+      }
     }
-    if (!formData.service) {
+    if (!formData.service || formData.service.length === 0) {
       newErrors.service = 'Please select a service';
       missingFields.push('Service');
     }
@@ -117,15 +201,11 @@ const Booking = ({ isOpen, onClose, onRequireLogin, isLoggedIn, onLoginAndBook }
     return Object.keys(newErrors).length === 0;
   };
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = async (e: any) => {
     e.preventDefault();
     if (validateForm()) {
-      if (!isLoggedIn && onLoginAndBook) {
-        // Ask for login, then retry booking after login
-        onLoginAndBook(() => submitBooking());
-      } else {
+      // Book directly without requiring login
         submitBooking();
-      }
     } else {
       // Scroll to the first error field
       const firstErrorField = document.querySelector('.border-red-500');
@@ -141,8 +221,9 @@ const Booking = ({ isOpen, onClose, onRequireLogin, isLoggedIn, onLoginAndBook }
       const payload = {
         name: formData.name,
         email: formData.email,
-        phone: formData.phone,
-        service: formData.service,
+        phone: `${formData.countryCode}${formData.phone}`,
+        // Backend expects a string; send comma-separated IDs
+        service: Array.isArray(formData.service) ? formData.service.join(',') : String(formData.service || ''),
         appointment_date: formData.date,
         appointment_time: formData.time,
         barber: formData.barber,
@@ -183,6 +264,7 @@ const Booking = ({ isOpen, onClose, onRequireLogin, isLoggedIn, onLoginAndBook }
       name: '',
       email: '',
       phone: '',
+      countryCode: '+92',
       service: '',
       date: '',
       time: '',
@@ -286,6 +368,10 @@ const Booking = ({ isOpen, onClose, onRequireLogin, isLoggedIn, onLoginAndBook }
                         type="email"
                         value={formData.email}
                         onChange={(e) => handleInputChange('email', e.target.value)}
+                        onBlur={() => {
+                          const msg = validateEmailInline(formData.email);
+                          setErrors(prev => ({ ...prev, email: msg }));
+                        }}
                         className={`w-full px-4 py-3 border rounded-lg focus:ring-2 focus:ring-[#D4AF37] focus:border-[#D4AF37] transition-colors ${
                           errors.email ? 'border-red-500' : 'border-gray-300'
                         }`}
@@ -298,15 +384,35 @@ const Booking = ({ isOpen, onClose, onRequireLogin, isLoggedIn, onLoginAndBook }
                       <label className="block text-sm font-medium text-gray-700 mb-2">
                         Phone Number *
                       </label>
+                      <div className="flex space-x-2">
+                        <div className="w-40 md:w-48">
+                          <CountryCodeSelect
+                            value={formData.countryCode}
+                            onChange={(value) => handleInputChange('countryCode', value)}
+                          />
+                        </div>
+                        <div className="flex-1 min-w-[220px]">
                       <input
                         type="tel"
+                        inputMode="numeric"
+                        pattern="[0-9]*"
                         value={formData.phone}
-                        onChange={(e) => handleInputChange('phone', e.target.value)}
+                        onChange={(e) => {
+                          const onlyDigits = (e.target.value || '').replace(/\D/g, '');
+                          const maxLen = getPhoneMaxLen(formData.countryCode);
+                          handleInputChange('phone', onlyDigits.slice(0, maxLen));
+                        }}
+                        onBlur={() => {
+                          const msg = validatePhoneInline(formData.countryCode, formData.phone);
+                          setErrors(prev => ({ ...prev, phone: msg }));
+                        }}
                         className={`w-full px-4 py-3 border rounded-lg focus:ring-2 focus:ring-[#D4AF37] focus:border-[#D4AF37] transition-colors ${
                           errors.phone ? 'border-red-500' : 'border-gray-300'
                         }`}
                         placeholder="Enter your phone number"
                       />
+                        </div>
+                      </div>
                       {errors.phone && <p className="text-red-500 text-sm mt-1">{errors.phone}</p>}
                     </div>
                   </div>
@@ -378,49 +484,54 @@ const Booking = ({ isOpen, onClose, onRequireLogin, isLoggedIn, onLoginAndBook }
               <div className="space-y-6">
                 {/* Service Selection */}
                 <div className="space-y-4">
+                  <div className="flex items-center justify-between">
                   <h3 className="text-lg font-semibold text-gray-900 border-b border-gray-200 pb-2">Select Service *</h3>
-                  <div className="grid grid-cols-1 gap-3">
-                    {services.map((service) => (
-                      <div
-                        key={service.id}
-                        className={`p-4 border-2 rounded-lg cursor-pointer transition-all ${
-                          formData.service === service.id
-                            ? 'border-[#D4AF37] bg-[#D4AF37]/10'
-                            : 'border-gray-200 hover:border-[#D4AF37]/50'
-                        }`}
-                        onClick={() => handleInputChange('service', service.id)}
-                      >
-                        <div className="flex justify-between items-start">
-                          <div>
-                            <h4 className="font-semibold text-gray-900">{service.name}</h4>
-                            <p className="text-sm text-gray-600">{service.duration}</p>
-                          </div>
-                          <span className="text-lg font-bold text-[#D4AF37]">${service.price}</span>
-                        </div>
-                      </div>
-                    ))}
                   </div>
+                  {/* Service dropdown */}
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-2">Select Service</label>
+                    <select
+                      value={formData.service}
+                      onChange={(e) => handleInputChange('service', e.target.value)}
+                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#D4AF37] focus:border-[#D4AF37]"
+                    >
+                      <option value="">Choose a service</option>
+                      {services.map((s) => (
+                        <option key={s.id} value={s.id}>
+                          {s.name}{s.duration ? ` — ${s.duration}` : ''}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  {selectedService && (
+                    <div className="mt-3 p-4 border-2 rounded-lg bg-[#D4AF37]/5 flex justify-between">
+                      <div>
+                        <h4 className="font-semibold text-gray-900">{selectedService.name}</h4>
+                        <p className="text-sm text-gray-600">{selectedService.duration} {selectedService.category ? `• ${selectedService.category}` : ''}</p>
+                      </div>
+                      <span className="text-lg font-bold text-[#D4AF37]">${selectedService.price}</span>
+                    </div>
+                  )}
                   {errors.service && <p className="text-red-500 text-sm mt-1">{errors.service}</p>}
                 </div>
 
                 {/* Barber Selection */}
                 <div className="space-y-4">
                   <h3 className="text-lg font-semibold text-gray-900 border-b border-gray-200 pb-2">Select Barber *</h3>
-                  <div className="grid grid-cols-1 gap-3">
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-2">Select Barber</label>
+                    <select
+                      value={formData.barber}
+                      onChange={(e) => handleInputChange('barber', e.target.value)}
+                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#D4AF37] focus:border-[#D4AF37]"
+                    >
+                      <option value="">Choose a barber</option>
                     {barbers.map((barber) => (
-                      <div
-                        key={barber.id}
-                        className={`p-4 border-2 rounded-lg cursor-pointer transition-all ${
-                          formData.barber === barber.id
-                            ? 'border-[#D4AF37] bg-[#D4AF37]/10'
-                            : 'border-gray-200 hover:border-[#D4AF37]/50'
-                        }`}
-                        onClick={() => handleInputChange('barber', barber.id)}
-                      >
-                        <h4 className="font-semibold text-gray-900">{barber.name}</h4>
-                        <p className="text-sm text-gray-600">{barber.specialty}</p>
-                      </div>
-                    ))}
+                        <option key={barber.id} value={barber.id}>
+                          {barber.name}{barber.specialty ? ` — ${barber.specialty}` : ''}
+                        </option>
+                      ))}
+                    </select>
                   </div>
                   {errors.barber && <p className="text-red-500 text-sm mt-1">{errors.barber}</p>}
                 </div>
@@ -432,7 +543,6 @@ const Booking = ({ isOpen, onClose, onRequireLogin, isLoggedIn, onLoginAndBook }
                     <div className="bg-gray-50 p-4 rounded-lg">
                       <div className="space-y-2 text-sm text-gray-600">
                         <p><span className="font-medium">Service:</span> {selectedService.name}</p>
-                        <p><span className="font-medium">Duration:</span> {selectedService.duration}</p>
                         <p><span className="font-medium">Price:</span> ${selectedService.price}</p>
                         {formData.date && <p><span className="font-medium">Date:</span> {formData.date}</p>}
                         {formData.time && <p><span className="font-medium">Time:</span> {formData.time}</p>}

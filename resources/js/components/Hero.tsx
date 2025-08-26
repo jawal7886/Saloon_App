@@ -11,42 +11,66 @@ interface SalonHeroProps {
         tagLine?: string;
         phone1?: string;
         logo?: string;
+        background_image?: string;
     };
     onBookingClick?: () => void;
 }
 
 const Hero = ({ salon, onBookingClick }: SalonHeroProps) => {
     const [imageError, setImageError] = useState(false);
-    const [fetchedSalon, setFetchedSalon] = useState<{
+    const [fetchedSalon, setFetchedSalon] = useState(null as null | {
         name?: string;
         tagLine?: string;
         phone1?: string;
         logo?: string;
-    } | null>(null);
+        background_image?: string;
+    });
     const salonData = salon || fetchedSalon || undefined;
 
     useEffect(() => {
         if (salon) return; // parent provides data
+        // 1) Try fast local cache to avoid perceived delay
+        try {
+            const cached = localStorage.getItem('salon_cache');
+            if (cached) {
+                const s = JSON.parse(cached);
+                setFetchedSalon({
+                    name: s.name,
+                    tagLine: s.tag_line || s.tagLine,
+                    phone1: s.phone1,
+                    logo: s.logo,
+                    background_image: s.background_image,
+                });
+            }
+        } catch (_) {}
+
+        // 2) Fetch fresh data with a short timeout; update cache
         const fetchSalon = async () => {
+            const controller = new AbortController();
+            const id = setTimeout(() => controller.abort(), 3000);
             try {
                 const res = await fetch('/api/salons', {
-                    headers: {
-                        'Accept': 'application/json',
-                    } as HeadersInit,
+                    headers: { 'Accept': 'application/json' } as HeadersInit,
+                    signal: controller.signal
                 });
                 if (!res.ok) return;
                 const data = await res.json();
                 if (Array.isArray(data) && data.length > 0) {
                     const s = data[0];
-                    setFetchedSalon({
+                    const mapped = {
                         name: s.name,
                         tagLine: s.tag_line,
                         phone1: s.phone1,
                         logo: s.logo,
-                    });
+                        background_image: s.background_image,
+                    };
+                    setFetchedSalon(mapped);
+                    try { localStorage.setItem('salon_cache', JSON.stringify(s)); } catch (_) {}
                 }
             } catch (_) {
-                // ignore and keep defaults
+                // ignore, keep cached/defaults
+            } finally {
+                clearTimeout(id);
             }
         };
         fetchSalon();
@@ -61,7 +85,7 @@ const Hero = ({ salon, onBookingClick }: SalonHeroProps) => {
             {/* Blurred background overlay (uses salon logo if available) */}
             <div className="absolute inset-0 z-0">
                 <img 
-                    src={!imageError && salonData?.logo ? salonData.logo : heroImage}
+                    src={!imageError && salonData?.background_image ? salonData.background_image : heroImage}
                     alt="Barbershop Hero Background" 
                     className="w-full h-full object-cover object-center opacity-60 blur-sm" 
                     onError={handleImageError}
@@ -99,7 +123,11 @@ const Hero = ({ salon, onBookingClick }: SalonHeroProps) => {
                 {/* Right: Image (30% width) */}
                 <div className="w-full md:w-[30%] flex items-center justify-center md:justify-end mt-8 md:mt-0 relative z-10 px-4 md:px-8">
                     <img 
-                        src={salonData?.logo && !imageError ? salonData.logo : heroImage} 
+                        src={
+                            !imageError && salonData?.background_image
+                                ? salonData.background_image
+                                : (salonData?.logo && !imageError ? salonData.logo : '/assets/3.png')
+                        } 
                         alt="Barbershop Hero" 
                         className="object-cover w-full h-full max-h-[500px] rounded-lg shadow-md"
                         onError={handleImageError}

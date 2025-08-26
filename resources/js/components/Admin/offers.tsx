@@ -35,6 +35,10 @@ const OffersAdmin = () => {
   const [sortOrder, setSortOrder] = useState(1);
   const [isActive, setIsActive] = useState(true);
 
+  const [category, setCategory] = useState('haircut');
+  const DURATION_OPTIONS = [10, 15, 20, 25, 30, 35, 40, 45, 50, 60, 75, 90, 105, 120];
+  const CATEGORY_OPTIONS = ['haircut','beard','shave','facial','massage','hair_color','kids','package','waxing','threading'];
+
   useEffect(() => {
     fetchOffers();
   }, []);
@@ -68,6 +72,7 @@ const OffersAdmin = () => {
       
       const body = {
         title,
+        category,
         description,
         original_price: parseFloat(originalPrice),
         discounted_price: parseFloat(discountedPrice),
@@ -135,6 +140,8 @@ const OffersAdmin = () => {
 
   const handleEdit = (offer: Offer) => {
     setTitle(offer.title);
+    // @ts-ignore
+    setCategory((offer as any).category || 'haircut');
     setDescription(offer.description);
     setOriginalPrice(offer.original_price.toString());
     setDiscountedPrice(offer.discounted_price.toString());
@@ -151,6 +158,7 @@ const OffersAdmin = () => {
 
   const resetForm = () => {
     setTitle('');
+    setCategory('haircut');
     setDescription('');
     setOriginalPrice('');
     setDiscountedPrice('');
@@ -225,15 +233,30 @@ const OffersAdmin = () => {
               />
             </div>
             <div>
+              <label className="block text-sm font-medium mb-2">Category</label>
+              <select
+                value={category}
+                onChange={e => setCategory(e.target.value)}
+                className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#D4AF37] focus:border-[#D4AF37] bg-white"
+              >
+                {CATEGORY_OPTIONS.map(opt => (
+                  <option key={opt} value={opt}>{opt.replace('_',' ')}</option>
+                ))}
+              </select>
+            </div>
+            <div>
               <label className="block text-sm font-medium mb-2">Duration</label>
-              <input
-                type="text"
+              <select
                 value={duration}
                 onChange={e => setDuration(e.target.value)}
-                className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#D4AF37] focus:border-[#D4AF37]"
-                placeholder="e.g., per visit"
+                className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#D4AF37] focus:border-[#D4AF37] bg-white"
                 required
-              />
+              >
+                <option value="">Select duration</option>
+                {DURATION_OPTIONS.map(m => (
+                  <option key={m} value={`${m} min`}>{`${m} min`}</option>
+                ))}
+              </select>
             </div>
           </div>
 

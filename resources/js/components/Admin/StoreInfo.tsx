@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 
 interface StoreInfoProps {
     salonDetails: any;
@@ -9,18 +9,28 @@ interface StoreInfoProps {
     onCreated?: (salon: any) => void;
 }
 
-const StoreInfo: React.FC<StoreInfoProps> = ({ 
+const StoreInfo = ({ 
     salonDetails, 
     isLoading, 
     handleInputChange, 
     handleSubmit, 
     getCsrfToken,
     onCreated
-}) => {
-    const [logoPreview, setLogoPreview] = useState<string>('');
+}: StoreInfoProps) => {
+    const [logoPreview, setLogoPreview] = useState('');
     const [uploading, setUploading] = useState(false);
+    const [bgUploading, setBgUploading] = useState(false);
     const [showCreateModal, setShowCreateModal] = useState(false);
     const [creating, setCreating] = useState(false);
+    const [countryCode1, setCountryCode1] = useState('+92');
+    const [countryCode2, setCountryCode2] = useState('+92');
+    const [showAddressPicker, setShowAddressPicker] = useState(false as boolean);
+    const [addressQuery, setAddressQuery] = useState('');
+    const [addressResults, setAddressResults] = useState([] as any[]);
+    const [selectedAddress, setSelectedAddress] = useState('');
+    const mapRef = useRef(null as any);
+    const leafletReadyRef = useRef(false as boolean);
+    const markerRef = useRef(null as any);
     const [createForm, setCreateForm] = useState({
         name: '',
         tag_line: '',
@@ -33,7 +43,30 @@ const StoreInfo: React.FC<StoreInfoProps> = ({
         logo: ''
     });
 
-    const handleLogoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    // Client-side validators (mirror server regex rules)
+    const emailRegex = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[A-Za-z]{2,}$/;
+    
+    // Enhanced phone validation for different countries
+    const getPhoneRegexForCode = (cc: string) => {
+        if (cc === '+92') return /^\d{10}$/; // Pakistan: 10 digits without leading 0
+        return /^\d{10,15}$/; // Generic international numbers
+    };
+    
+    const getPhoneFormatHint = (cc: string) => {
+        if (cc === '+92') return 'XXXXXXXXXX (10 digits, no leading 0)';
+        return '10-15 digits';
+    };
+    
+    const getMaxLenForCode = (cc: string) => (cc === '+92' ? 10 : 15);
+
+    const [errors, setErrors] = useState({
+        phone1: '',
+        phone2: '',
+        email1: '',
+        email2: ''
+    } as any);
+
+    const handleLogoUpload = async (e: any) => {
         const file = e.target.files?.[0];
         if (!file) return;
 
@@ -80,11 +113,298 @@ const StoreInfo: React.FC<StoreInfoProps> = ({
         }
     };
 
+    const handleBackgroundUpload = async (e: any) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        if (!file.type.startsWith('image/')) { alert('Please select a valid image file'); return; }
+        if (file.size > 2 * 1024 * 1024) { alert('Please select an image under 2MB'); return; }
+        setBgUploading(true);
+        try {
+            const reader = new FileReader();
+            reader.onload = () => {
+                const base64 = reader.result as string; // data:image/...;base64,xxxx
+                handleInputChange('background_image', base64);
+                setBgUploading(false);
+            };
+            reader.onerror = () => {
+                alert('Failed to read file');
+                setBgUploading(false);
+            };
+            reader.readAsDataURL(file);
+        } catch (error: any) {
+            alert(error?.message || 'Failed to process image. Please try again.');
+            setBgUploading(false);
+        }
+    };
+
     // Get the logo source (prefer preview, then stored value)
     const getLogoSrc = () => {
         if (logoPreview) return logoPreview;
         if (salonDetails.logo) return salonDetails.logo;
         return null;
+    };
+
+    interface CountryOption { code: string; label: string; flagUrl?: string; cca2?: string }
+    const [countryCodes, setCountryCodes] = useState([] as any[]);
+    useEffect(() => { setCountryCodes([{ code: '+92', label: 'Pakistan (+92)', flagUrl: 'https://flagcdn.com/w20/pk.png', cca2: 'pk' }]); }, []);
+
+    // Load all country calling codes with flags from a public API
+    useEffect(() => {
+        const fetchCountries = async () => {
+            try {
+                const resp = await fetch('https://restcountries.com/v3.1/all?fields=cca2,name,idd,flags');
+                const json = await resp.json();
+                if (Array.isArray(json)) {
+                    const rows: CountryOption[] = [];
+                    json.forEach((c: any) => {
+                        const root = c?.idd?.root || '';
+                        const suffixes: string[] = c?.idd?.suffixes || [];
+                        const country = c?.name?.common || c?.cca2 || '';
+                        const flagUrl: string | undefined = c?.flags?.png || c?.flags?.svg;
+                        if (root && suffixes && suffixes.length) {
+                            suffixes.forEach((suf) => rows.push({ code: `${root}${suf}`, label: `${country} (${root}${suf})`, flagUrl, cca2: (c?.cca2 || '').toLowerCase() }));
+                        }
+                    });
+                    // Deduplicate by code
+                    const seen = new Set<string>();
+                    const unique = rows.filter(r => {
+                        if (seen.has(r.code)) return false;
+                        seen.add(r.code);
+                        return true;
+                    }).sort((a,b)=> a.label.localeCompare(b.label));
+                    setCountryCodes(unique);
+                }
+            } catch (e) {
+                // Fallback remains default list
+            }
+        };
+        fetchCountries();
+    }, []);
+
+    const CountrySelect = ({ value, onChange }: { value: string; onChange: (code: string) => void }) => {
+        const [open, setOpen] = useState(false);
+        const selected = countryCodes.find(c => c.code === value) || countryCodes[0];
+        return (
+            <div className="relative">
+                <button type="button" onClick={() => setOpen(!open)} className="h-[46px] px-2 border border-gray-300 rounded-lg bg-white flex items-center gap-2 min-w-[130px]">
+                    {selected?.flagUrl && (<img src={selected.flagUrl} alt="flag" className="w-5 h-4 object-cover rounded-sm"/>) }
+                    <span className="text-sm">{selected?.code}</span>
+                    <svg className="w-4 h-4 ml-1 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 9l-7 7-7-7"/></svg>
+                </button>
+                {open && (
+                    <div className="absolute z-40 mt-1 w-64 max-h-64 overflow-auto bg-white border border-gray-200 rounded-lg shadow-lg">
+                        {countryCodes.map(opt => (
+                            <button key={opt.code} type="button" onClick={() => { onChange(opt.code); setOpen(false); }} className="w-full flex items-center gap-2 px-3 py-2 text-left hover:bg-gray-50">
+                                {opt.flagUrl && (<img src={opt.flagUrl} alt="flag" className="w-5 h-4 object-cover rounded-sm"/>)}
+                                <span className="text-sm flex-1">{opt.label}</span>
+                            </button>
+                        ))}
+                    </div>
+                )}
+            </div>
+        );
+    };
+
+    const combinePhone = (cc: string, local: string) => {
+        const safeLocal = (local || '');
+        return `${cc}${safeLocal}`;
+    };
+
+    const getLocalFromFull = (full: string, cc: string) => {
+        if (!full) return '';
+        if (full.startsWith(cc)) return full.slice(cc.length);
+        return full.replace(/^\+\d+/, '');
+    };
+
+    const handlePhone1Change = (local: string) => {
+        const trimmed = (local || '').slice(0, getMaxLenForCode(countryCode1));
+        handleInputChange('phone1', combinePhone(countryCode1, trimmed));
+        const regex = getPhoneRegexForCode(countryCode1);
+        const formatHint = getPhoneFormatHint(countryCode1);
+        setErrors((prev: any) => ({ 
+            ...prev, 
+            phone1: trimmed ? (regex.test(trimmed) ? '' : `Invalid phone format (${formatHint})`) : '' 
+        }));
+    };
+    const handlePhone2Change = (local: string) => {
+        const trimmed = (local || '').slice(0, getMaxLenForCode(countryCode2));
+        handleInputChange('phone2', combinePhone(countryCode2, trimmed));
+        const regex = getPhoneRegexForCode(countryCode2);
+        const formatHint = getPhoneFormatHint(countryCode2);
+        setErrors((prev: any) => ({ 
+            ...prev, 
+            phone2: trimmed ? (regex.test(trimmed) ? '' : `Invalid phone format (${formatHint})`) : '' 
+        }));
+    };
+
+    const searchAddress = async () => {
+        if (!addressQuery.trim()) { setAddressResults([]); return; }
+        try {
+            const resp = await fetch(`https://nominatim.openstreetmap.org/search?format=json&accept-language=en&q=${encodeURIComponent(addressQuery)}`);
+            const data = await resp.json();
+            setAddressResults(Array.isArray(data) ? data.slice(0, 10) : []);
+        } catch (e) {
+            setAddressResults([]);
+        }
+    };
+
+    const getSelectedCountryMeta = () => {
+        const selected = countryCodes.find((c: any) => c.code === countryCode1) || countryCodes[0];
+        // Extract country name from label "Name (+code)"
+        const countryName = (selected?.label || '').split(' (')[0];
+        const cca2 = (selected?.cca2 || '').toLowerCase();
+        return { countryName, cca2 };
+    };
+
+    const fetchCountryBounds = async (countryName: string, cca2?: string) => {
+        try {
+            const params = new URLSearchParams({ format: 'json', limit: '1', q: countryName });
+            if (cca2) params.append('countrycodes', cca2);
+            const resp = await fetch(`https://nominatim.openstreetmap.org/search?${params.toString()}`);
+            const arr = await resp.json();
+            const bbox = arr?.[0]?.boundingbox; // [south, north, west, east]
+            if (bbox && bbox.length === 4) {
+                const south = parseFloat(bbox[0]);
+                const north = parseFloat(bbox[1]);
+                const west = parseFloat(bbox[2]);
+                const east = parseFloat(bbox[3]);
+                return [[south, west], [north, east]] as any;
+            }
+        } catch (_) {}
+        return null;
+    };
+
+    // Load Leaflet on demand when the picker opens, and re-fit on country change
+    useEffect(() => {
+        if (!showAddressPicker) return;
+        // Always reset any previous map instance to ensure proper re-mount
+        if (mapRef.current && typeof mapRef.current.remove === 'function') {
+            try { mapRef.current.remove(); } catch (_) {}
+            mapRef.current = null;
+            markerRef.current = null;
+        }
+        const ensureLeaflet = async () => {
+            if (leafletReadyRef.current) return true;
+            const cssId = 'leaflet-css';
+            if (!document.getElementById(cssId)) {
+                const link = document.createElement('link');
+                link.id = cssId;
+                link.rel = 'stylesheet';
+                link.href = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';
+                document.head.appendChild(link);
+            }
+            await new Promise<void>((resolve) => {
+                if ((window as any).L) return resolve();
+                const script = document.createElement('script');
+                script.src = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js';
+                script.onload = () => resolve();
+                document.body.appendChild(script);
+            });
+            leafletReadyRef.current = true;
+            return true;
+        };
+
+        const initMap = async () => {
+            const ok = await ensureLeaflet();
+            if (!ok) return;
+            const L = (window as any).L;
+            if (mapRef.current) return; // already
+            const container = document.getElementById('address-picker-map');
+            if (!container) return;
+            const map = L.map(container);
+            // Use English label tiles (CartoDB Positron uses English names)
+            L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', {
+                maxZoom: 19,
+                attribution: '&copy; OpenStreetMap contributors &copy; CARTO'
+            }).addTo(map);
+
+            // Fit to selected country's bounds and restrict panning
+            const { countryName, cca2 } = getSelectedCountryMeta();
+            let bounds = await fetchCountryBounds(countryName, cca2);
+            if (!bounds) {
+                const fallbacks: Record<string, [[number, number],[number, number]]> = {
+                    pk: [[23.6345, 60.8729], [37.0841, 77.8375]],
+                    in: [[6.5546, 68.1114], [35.6745, 97.3956]],
+                    bd: [[20.6709, 88.0081], [26.6345, 92.6803]],
+                };
+                if (cca2 && fallbacks[cca2]) bounds = fallbacks[cca2];
+            }
+
+            if (bounds) {
+                map.fitBounds(bounds as any, { animate: false });
+                map.setMaxBounds(bounds as any);
+            } else {
+                map.setView([20, 0] as any, 2);
+            }
+
+            // Ensure map renders correctly inside modal
+            setTimeout(() => { try { map.invalidateSize(); } catch (_) {} }, 0);
+
+            map.on('click', async (e: any) => {
+                const { lat, lng } = e.latlng;
+                if (markerRef.current) markerRef.current.remove();
+                markerRef.current = L.marker([lat, lng]).addTo(map);
+                try {
+                    const r = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&accept-language=en&lat=${lat}&lon=${lng}`);
+                    const j = await r.json();
+                    const addr = j?.display_name || `${lat.toFixed(5)}, ${lng.toFixed(5)}`;
+                    setSelectedAddress(addr);
+                    // Mark that the address was picked on the map (boolean)
+                    try { handleInputChange('addressPicked', true as any); } catch (_) {}
+                } catch (_) {
+                    setSelectedAddress(`${lat.toFixed(5)}, ${lng.toFixed(5)}`);
+                    try { handleInputChange('addressPicked', true as any); } catch (_) {}
+                }
+            });
+            mapRef.current = map;
+        };
+        initMap();
+
+        return () => {
+            // Destroy map on modal close so it can be recreated next time
+            if (mapRef.current && typeof mapRef.current.remove === 'function') {
+                try { mapRef.current.remove(); } catch (_) {}
+            }
+            mapRef.current = null;
+            markerRef.current = null;
+        };
+    }, [showAddressPicker, countryCode1]);
+
+    const useCurrentLocation = async () => {
+        try {
+            if (!navigator.geolocation) {
+                alert('Geolocation is not supported by your browser');
+                return;
+            }
+            navigator.geolocation.getCurrentPosition(async (pos) => {
+                const lat = pos.coords.latitude;
+                const lng = pos.coords.longitude;
+                const L = (window as any).L;
+                if (!L || !mapRef.current) return;
+                try {
+                    if (markerRef.current) markerRef.current.remove();
+                } catch (_) {}
+                try {
+                    markerRef.current = L.marker([lat, lng]).addTo(mapRef.current);
+                    mapRef.current.setView([lat, lng], 14);
+                } catch (_) {}
+                try {
+                    const r = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&accept-language=en&lat=${lat}&lon=${lng}`);
+                    const j = await r.json();
+                    const addr = j?.display_name || `${lat.toFixed(5)}, ${lng.toFixed(5)}`;
+                    setSelectedAddress(addr);
+                    try { handleInputChange('addressPicked', true as any); } catch (_) {}
+                } catch (_) {
+                    setSelectedAddress(`${lat.toFixed(5)}, ${lng.toFixed(5)}`);
+                    try { handleInputChange('addressPicked', true as any); } catch (_) {}
+                }
+            }, (err) => {
+                console.warn('Geolocation error:', err);
+                alert('Unable to fetch your location. Please allow location access and try again.');
+            }, { enableHighAccuracy: true, timeout: 10000 });
+        } catch (e) {
+            console.error(e);
+        }
     };
 
     const handleCreateChange = (field: string, value: string) => {
@@ -160,7 +480,7 @@ const StoreInfo: React.FC<StoreInfoProps> = ({
                         </svg>
                         Store Information
                         </h2>
-                        <button
+                        {/* <button
                             type="button"
                             onClick={() => setShowCreateModal(true)}
                             className="bg-[#D4AF37] hover:bg-[#B8941F] text-white px-4 py-2 rounded-lg font-semibold transition-colors duration-200 flex items-center gap-2"
@@ -169,7 +489,7 @@ const StoreInfo: React.FC<StoreInfoProps> = ({
                                 <path strokeLinecap="round" strokeLinejoin="round" d="M12 6v12m6-6H6" />
                             </svg>
                             Add New
-                        </button>
+                        </button> */}
                     </div>
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                         <div>
@@ -194,23 +514,51 @@ const StoreInfo: React.FC<StoreInfoProps> = ({
                         </div>
                         <div>
                             <label className="block text-sm font-medium text-gray-700 mb-2">Primary Phone</label>
+                            <div className="flex gap-2">
+                                <CountrySelect value={countryCode1} onChange={(code)=>{ 
+                                    const local = getLocalFromFull(salonDetails.phone1, code);
+                                    setCountryCode1(code); 
+                                    handlePhone1Change(local); 
+                                }} />
                             <input
                                 type="tel"
-                                value={salonDetails.phone1}
-                                onChange={(e) => handleInputChange('phone1', e.target.value)}
+                                    inputMode="numeric"
+                                    pattern="[0-9]*"
+                                    maxLength={getMaxLenForCode(countryCode1)}
+                                    value={getLocalFromFull(salonDetails.phone1, countryCode1) || ''}
+                                    onChange={(e) => {
+                                        const onlyDigits = (e.target.value || '').replace(/\D/g, '');
+                                        handlePhone1Change(onlyDigits);
+                                    }}
                                 className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#D4AF37] focus:border-[#D4AF37] transition-colors"
                                 placeholder="Enter primary phone number"
                             />
+                                {errors.phone1 && <span className="text-red-600 text-xs self-center">{errors.phone1}</span>}
+                            </div>
                         </div>
                         <div>
                             <label className="block text-sm font-medium text-gray-700 mb-2">Secondary Phone</label>
+                            <div className="flex gap-2">
+                                <CountrySelect value={countryCode2} onChange={(code)=>{ 
+                                    const local = getLocalFromFull(salonDetails.phone2, code);
+                                    setCountryCode2(code); 
+                                    handlePhone2Change(local); 
+                                }} />
                             <input
                                 type="tel"
-                                value={salonDetails.phone2}
-                                onChange={(e) => handleInputChange('phone2', e.target.value)}
+                                    inputMode="numeric"
+                                    pattern="[0-9]*"
+                                    maxLength={getMaxLenForCode(countryCode2)}
+                                    value={getLocalFromFull(salonDetails.phone2, countryCode2) || ''}
+                                    onChange={(e) => {
+                                        const onlyDigits = (e.target.value || '').replace(/\D/g, '');
+                                        handlePhone2Change(onlyDigits);
+                                    }}
                                 className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#D4AF37] focus:border-[#D4AF37] transition-colors"
                                 placeholder="Enter secondary phone number"
                             />
+                                {errors.phone2 && <span className="text-red-600 text-xs self-center">{errors.phone2}</span>}
+                            </div>
                         </div>
                         <div>
                             <label className="block text-sm font-medium text-gray-700 mb-2">Primary Email</label>
@@ -221,6 +569,9 @@ const StoreInfo: React.FC<StoreInfoProps> = ({
                                 className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#D4AF37] focus:border-[#D4AF37] transition-colors"
                                 placeholder="Enter primary email address"
                             />
+                            {!emailRegex.test(salonDetails.email1 || '') && salonDetails.email1 && (
+                                <span className="text-red-600 text-xs">Invalid email format</span>
+                            )}
                         </div>
                         <div>
                             <label className="block text-sm font-medium text-gray-700 mb-2">Secondary Email</label>
@@ -231,9 +582,13 @@ const StoreInfo: React.FC<StoreInfoProps> = ({
                                 className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#D4AF37] focus:border-[#D4AF37] transition-colors"
                                 placeholder="Enter secondary email address"
                             />
+                            {!emailRegex.test(salonDetails.email2 || '') && salonDetails.email2 && (
+                                <span className="text-red-600 text-xs">Invalid email format</span>
+                            )}
                         </div>
                         <div className="md:col-span-2">
                             <label className="block text-sm font-medium text-gray-700 mb-2">Address</label>
+                            <div className="flex gap-2">
                             <input
                                 type="text"
                                 value={salonDetails.address}
@@ -241,6 +596,26 @@ const StoreInfo: React.FC<StoreInfoProps> = ({
                                 className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#D4AF37] focus:border-[#D4AF37] transition-colors"
                                 placeholder="Enter full address"
                             />
+                                <button type="button" onClick={()=> setShowAddressPicker(true)} className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700">Pick on Map</button>
+                            </div>
+                            {!(salonDetails.addressPicked === true || salonDetails.addressPicked === 'true') && (
+                                <div className="text-xs text-red-600 mt-1">Please pick the address on the map</div>
+                            )}
+                        </div>
+                        <div className="md:col-span-2">
+                            <label className="block text-sm font-medium text-gray-700 mb-2">Background Image</label>
+                            <input
+                                type="file"
+                                accept="image/*"
+                                onChange={handleBackgroundUpload}
+                                disabled={bgUploading}
+                                className="block w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-[#D4AF37] file:text-white hover:file:bg-[#B8941F] transition-colors"
+                            />
+                            {salonDetails.background_image && (
+                                <div className="mt-3">
+                                    <img src={salonDetails.background_image} alt="Background" className="max-h-40 rounded" />
+                                </div>
+                            )}
                         </div>
                         <div className="md:col-span-2">
                             <label className="block text-sm font-medium text-gray-700 mb-2">Salon Logo</label>
@@ -324,6 +699,28 @@ const StoreInfo: React.FC<StoreInfoProps> = ({
                                 {creating ? 'Creating...' : 'Create'}
                             </button>
                         </div>
+                    </div>
+                </div>
+            )}
+
+            {showAddressPicker && (
+                <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+                    <div className="bg-white rounded-xl shadow-lg p-6 w-full max-w-2xl mx-4 max-h-[90vh] overflow-y-auto">
+                        <div className="flex justify-between items-center mb-4">
+                            <h3 className="text-xl font-bold text-gray-800">Find Address</h3>
+                            <button onClick={()=> setShowAddressPicker(false)} className="text-gray-500 hover:text-gray-700">✕</button>
+                        </div>
+                        <div className="mb-3 text-sm text-gray-600">Click anywhere on the map to drop a pin and auto-fill the address.</div>
+                        <div className="mb-3">
+                            <button type="button" onClick={useCurrentLocation} className="px-3 py-2 bg-green-600 text-white rounded hover:bg-green-700 text-sm">Use My Current Location</button>
+                        </div>
+                        <div id="address-picker-map" className="w-full h-80 rounded-lg border"></div>
+                        {selectedAddress && (
+                            <div className="mt-3 flex items-center justify-between">
+                                <div className="text-sm text-gray-800 truncate pr-3">{selectedAddress}</div>
+                                <button type="button" onClick={() => { handleInputChange('address', selectedAddress); handleInputChange('addressPicked', true as any); setShowAddressPicker(false); }} className="px-4 py-2 bg-[#D4AF37] text-white rounded-lg">Use this address</button>
+                            </div>
+                        )}
                     </div>
                 </div>
             )}

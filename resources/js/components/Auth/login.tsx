@@ -2,7 +2,6 @@ import React, { useState } from 'react';
 
 const LoginModal = ({ isOpen, onClose, onSubmit, onShowSignup }) => {
   const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState('');
 
@@ -19,6 +18,7 @@ const LoginModal = ({ isOpen, onClose, onSubmit, onShowSignup }) => {
     setError('');
 
     try {
+      // Email-only login
       const response = await fetch('/auth/login', {
         method: 'POST',
         headers: {
@@ -26,16 +26,15 @@ const LoginModal = ({ isOpen, onClose, onSubmit, onShowSignup }) => {
           'Accept': 'application/json',
           'X-CSRF-TOKEN': getCsrfToken(),
         },
-        body: JSON.stringify({ email, password }),
+        body: JSON.stringify({ email }),
       });
 
       const data = await response.json();
 
       if (response.ok) {
         // Login successful
-    onSubmit({ email, password });
+        onSubmit({ email });
         setEmail('');
-        setPassword('');
       } else {
         // Login failed
         setError(data.message || 'Login failed. Please try again.');
@@ -75,23 +74,33 @@ const LoginModal = ({ isOpen, onClose, onSubmit, onShowSignup }) => {
             required
             disabled={isLoading}
           />
-          <input
-            type="password"
-            placeholder="Password"
-            className="border border-gray-300 rounded px-4 py-2 focus:outline-none focus:ring-2 focus:ring-[#D4AF37]"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            required
-            disabled={isLoading}
-          />
           <button
             type="submit"
             className="bg-[#D4AF37] text-[#2F2F2F] font-bold py-2 rounded hover:bg-[#B8860B] transition-all disabled:opacity-50 disabled:cursor-not-allowed"
             disabled={isLoading}
           >
-            {isLoading ? 'Logging in...' : 'Login'}
+            {isLoading ? 'Logging in...' : 'Continue with Email'}
           </button>
         </form>
+
+        <div className="mt-4 grid grid-cols-1 gap-2">
+          <button
+            type="button"
+            onClick={() => { window.location.href = '/auth/redirect/google'; }}
+            className="w-full border border-gray-300 rounded px-4 py-2 hover:bg-gray-50 flex items-center justify-center gap-2"
+          >
+            <img src="https://www.google.com/favicon.ico" alt="g" className="w-4 h-4" />
+            Continue with Google
+          </button>
+          <button
+            type="button"
+            onClick={() => { window.location.href = '/auth/redirect/facebook'; }}
+            className="w-full border border-gray-300 rounded px-4 py-2 hover:bg-gray-50 flex items-center justify-center gap-2"
+          >
+            <img src="https://www.facebook.com/favicon.ico" alt="f" className="w-4 h-4" />
+            Continue with Facebook
+          </button>
+        </div>
         <div className="mt-4 text-center text-sm">
           Don't have an account?{' '}
           <button

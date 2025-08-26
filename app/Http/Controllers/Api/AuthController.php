@@ -8,6 +8,7 @@ use App\Models\User;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\ValidationException;
+use Illuminate\Support\Str;
 
 class AuthController extends Controller
 {
@@ -19,13 +20,13 @@ class AuthController extends Controller
         $request->validate([
             'name' => 'required|string|max:255',
             'email' => 'required|string|email|max:255|unique:users',
-            'password' => 'required|string|min:8',
         ]);
 
         $user = User::create([
             'name' => $request->name,
             'email' => $request->email,
-            'password' => Hash::make($request->password),
+            // Generate a random password since signup is email-only
+            'password' => Hash::make(Str::random(32)),
         ]);
 
         // Log the user in after registration
@@ -45,21 +46,21 @@ class AuthController extends Controller
     {
         $request->validate([
             'email' => 'required|string|email',
-            'password' => 'required|string',
         ]);
 
-        if (Auth::attempt($request->only('email', 'password'))) {
-            $user = Auth::user();
-            
-            return response()->json([
-                'message' => 'Login successful',
-                'user' => $user,
-                'authenticated' => true
+        // Email-only login: find the user by email and log them in
+        $user = User::where('email', $request->email)->first();
+        if (!$user) {
+            throw ValidationException::withMessages([
+                'email' => ['No account found for this email. Please sign up.'],
             ]);
         }
 
-        throw ValidationException::withMessages([
-            'email' => ['The provided credentials are incorrect.'],
+        Auth::login($user);
+        return response()->json([
+            'message' => 'Login successful',
+            'user' => $user,
+            'authenticated' => true
         ]);
     }
 

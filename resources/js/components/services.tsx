@@ -8,41 +8,47 @@ interface Service {
   price: number;
   duration: string;
   category: string;
+  is_active?: boolean;
+  isActive?: boolean;
 }
 
 interface ServicesProps {
-  onRequireLogin: (action?: () => void) => void;
-  isLoggedIn: boolean;
+  onRequireLogin: (action?: () => void) => void; // kept for compatibility, not used
+  isLoggedIn: boolean; // kept for compatibility, not used
 }
 
 const Services = ({ onRequireLogin, isLoggedIn }: ServicesProps) => {
-  const [services, setServices] = useState<Service[]>([]);
-  const [activeCard, setActiveCard] = useState<number | null>(null);
+  const [services, setServices] = useState([] as Service[]);
+  const [activeCard, setActiveCard] = useState(null as number | null);
 
   useEffect(() => {
-    fetch('/api/services')
-      .then(res => res.json())
-      .then(data => setServices(data))
-      .catch(err => {
+    const load = async () => {
+      try {
+        const res = await fetch('/api/services', { headers: { 'Accept': 'application/json' } });
+        const text = await res.text();
+        let body: any = [];
+        try { body = text ? JSON.parse(text) : []; } catch (_) { body = []; }
+        const raw: any[] = Array.isArray(body) ? body : (Array.isArray(body?.data) ? body.data : []);
+        const mapped: Service[] = raw.map((s: any) => ({
+          id: String(s.id),
+          name: s.name,
+          description: s.description || '',
+          image: s.image || '',
+          price: parseFloat(s.price ?? '0'),
+          duration: s.duration || '',
+          category: s.category || '',
+          is_active: s.is_active,
+          isActive: s.isActive
+        }));
+        setServices(mapped);
+      } catch (_) {
         setServices([]);
-        // Optionally handle error
-      });
+      }
+    };
+    load();
   }, []);
 
-  // Handler for service click
-  const handleServiceClick = (idx: number) => {
-    onRequireLogin(() => {
-      setActiveCard(activeCard === idx ? null : idx);
-    });
-  };
-
-  // Handler for Book Now button
-  const handleBookNow = (service: Service) => {
-    onRequireLogin(() => {
-      // Place your booking logic here
-      alert(`Booking for: ${service.name}`);
-    });
-  };
+  // Hover-only interaction; no click action required
 
   return (
     <section id="services" className="bg-gradient-to-br from-[#FAFAFA] via-[#F5F5F5] to-[#EEEEEE] py-20 px-4 relative overflow-hidden">
@@ -64,19 +70,25 @@ const Services = ({ onRequireLogin, isLoggedIn }: ServicesProps) => {
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8">
           {services.length === 0 ? (
-            <div className="col-span-full text-center text-gray-400 text-xl py-12">No services available.</div>
+            <div className="col-span-full flex justify-center py-8">
+              <div className="relative w-full max-w-sm h-72 rounded-2xl bg-gray-300 shadow-inner flex items-center justify-center">
+                <span className="text-gray-700 font-semibold">No services available yet</span>
+                <div className="absolute bottom-4 left-0 right-0 text-center text-xs text-gray-600">Coming soon</div>
+              </div>
+            </div>
           ) : (
             services.map((service, idx) => (
               <div
                 key={service.id}
-                className="relative group rounded-2xl overflow-hidden shadow-lg hover:shadow-2xl cursor-pointer h-72 transform transition-all duration-500 hover:-translate-y-2 hover:scale-[1.02]"
+                className={`relative group rounded-2xl overflow-hidden shadow-lg hover:shadow-2xl h-72 transform transition-all duration-500 ${
+                  (service.is_active ?? service.isActive ?? true) ? 'hover:-translate-y-2 hover:scale-[1.02] cursor-pointer' : 'cursor-not-allowed'
+                }`}
                 style={{
                   background: 'linear-gradient(145deg, #ffffff, #f0f0f0)',
                   boxShadow: activeCard === idx 
                     ? '0 25px 50px rgba(212, 175, 55, 0.3), 0 0 0 3px rgba(212, 175, 55, 0.5)' 
                     : '0 10px 30px rgba(0, 0, 0, 0.1)',
                 }}
-                onClick={() => handleServiceClick(idx)}
                 onMouseEnter={() => setActiveCard(idx)}
                 onMouseLeave={() => setActiveCard(null)}
               >
@@ -87,7 +99,7 @@ const Services = ({ onRequireLogin, isLoggedIn }: ServicesProps) => {
                     alt={service.name}
                     className={`w-full h-full object-cover transition-all duration-700 ${
                       activeCard === idx ? 'scale-110 brightness-110' : 'scale-100'
-                    }`}
+                    } ${(service.is_active ?? service.isActive ?? true) ? '' : 'grayscale'}`}
                     loading="lazy"
                     onError={(e) => {
                       const target = e.target as HTMLImageElement;
@@ -95,7 +107,11 @@ const Services = ({ onRequireLogin, isLoggedIn }: ServicesProps) => {
                     }}
                   />
                   {/* Gradient overlay for better text readability */}
-                  <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-black/20 to-transparent"></div>
+                  <div className={`absolute inset-0 ${
+                    (service.is_active ?? service.isActive ?? true)
+                      ? 'bg-gradient-to-t from-black/60 via-black/20 to-transparent'
+                      : 'bg-gray-600/70'
+                  }`}></div>
                 </div>
                 {/* Persistent Title with enhanced styling */}
                 <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/90 via-black/70 to-transparent p-6">
@@ -129,28 +145,20 @@ const Services = ({ onRequireLogin, isLoggedIn }: ServicesProps) => {
                     <h3 className="text-2xl font-bold text-white mb-3 text-center tracking-wide">
                       {service.name}
                     </h3>
-                    <p className="text-white/95 text-center text-sm md:text-base mb-6 leading-relaxed">
+                    <p className="text-white/95 text-center text-sm md:text-base mb-2 leading-relaxed">
                       {service.description}
                     </p>
-                    <div className="flex justify-center">
-                      <button
-                        className={`px-8 py-3 bg-gradient-to-r from-[#D4AF37] to-[#B8860B] hover:from-[#B8860B] hover:to-[#D4AF37] text-[#2F2F2F] font-semibold rounded-full transition-all duration-300 transform hover:scale-105 hover:shadow-lg shadow-md ${
-                          activeCard === idx ? 'animate-pulse' : ''
-                        }`}
-                        style={{
-                          boxShadow: '0 4px 15px rgba(212, 175, 55, 0.4)',
-                        }}
-                        aria-label={`Book ${service.name} service`}
-                        onClick={e => {
-                          e.stopPropagation();
-                          handleBookNow(service);
-                        }}
-                      >
-                        Book Now
-                      </button>
-                    </div>
+                    <p className="text-[#D4AF37] text-center text-sm font-semibold">{service.duration} • ${service.price}</p>
+                    {(service.is_active ?? service.isActive ?? true) ? null : (
+                      <p className="text-gray-200 text-center text-xs mt-2">This service is currently unavailable</p>
+                    )}
                   </div>
                 </div>
+                {(service.is_active ?? service.isActive ?? true) ? null : (
+                  <div className="absolute inset-0 flex items-center justify-center">
+                    <span className="bg-gray-800/80 text-gray-100 text-xs font-semibold px-3 py-1 rounded-full">Coming Soon</span>
+                  </div>
+                )}
                 {/* Active Indicator with glow effect */}
                 <div
                   className={`absolute inset-0 border-4 border-[#D4AF37] rounded-2xl pointer-events-none transition-all duration-500 ${

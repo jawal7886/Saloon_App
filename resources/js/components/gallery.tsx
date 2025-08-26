@@ -17,6 +17,7 @@ const PublicGallery: React.FC = () => {
   const [availableCategories, setAvailableCategories] = useState<string[]>([]);
   const [activeFilter, setActiveFilter] = useState<string>('All');
   const [items, setItems] = useState<PublicGalleryItem[]>([]);
+  const [allItems, setAllItems] = useState<PublicGalleryItem[]>([]);
   const [isLoading, setIsLoading] = useState<boolean>(false);
   const [loadError, setLoadError] = useState<string>('');
   const [lightboxItem, setLightboxItem] = useState<PublicGalleryItem | null>(null);
@@ -28,33 +29,17 @@ const PublicGallery: React.FC = () => {
   useEffect(() => {
     const fetchInitial = async () => {
       setLoadError('');
-      try {
-        // Load categories first
-        const categoriesRes = await fetch('/api/categories', { headers: { Accept: 'application/json' } });
-        const categoriesJson = await categoriesRes.json();
-        if (Array.isArray(categoriesJson)) {
-          const categoryNames: string[] = categoriesJson.map((c: any) => c.name).filter(Boolean);
-          setAvailableCategories(categoryNames);
-        }
-      } catch (err) {
-        // Non-fatal, we can still render images; leave categories empty if failed
-        console.error('Failed to load categories', err);
-      }
-
-      // Load images (active only) for initial view
-      await fetchImages('All');
+      await fetchAllImages();
     };
 
     fetchInitial();
   }, []);
 
-  const fetchImages = async (filter: string) => {
+  const fetchAllImages = async () => {
     try {
       setIsLoading(true);
       setLoadError('');
-
-      const buildUrl = (f: string) => (f !== 'All' ? `/api/gallery/category/${encodeURIComponent(f)}` : '/api/gallery/active');
-      let url = buildUrl(filter);
+      let url = '/api/gallery/active';
 
       const fetchAndParse = async (endpoint: string) => {
         const res = await fetch(endpoint, { headers: { Accept: 'application/json' } });
@@ -72,10 +57,7 @@ const PublicGallery: React.FC = () => {
 
       // Fallback if route not available or unexpected shape
       if (!ok || (!Array.isArray(body) && !(body && Array.isArray(body.data)))) {
-        // For 'All', try generic index route
-        if (filter === 'All') {
-          ({ ok, body } = await fetchAndParse('/api/gallery'));
-        }
+        ({ ok, body } = await fetchAndParse('/api/gallery'));
       }
 
       let list: any[] = [];
@@ -85,12 +67,18 @@ const PublicGallery: React.FC = () => {
       if (!ok || !Array.isArray(list)) {
         throw new Error('Unexpected API response');
       }
-
-      setItems(list as PublicGalleryItem[]);
+      const all = list as PublicGalleryItem[];
+      setAllItems(all);
+      // Build categories only from categories that have at least one item
+      const cats = Array.from(new Set(all.map((i) => i.category).filter(Boolean)));
+      setAvailableCategories(cats);
+      // Default view shows all
+      setItems(all);
     } catch (err: any) {
       console.error('Failed to load gallery items', err);
       setLoadError(err?.message || 'Failed to load images. Please try again later.');
       setItems([]);
+      setAllItems([]);
     } finally {
       setIsLoading(false);
     }
@@ -99,7 +87,11 @@ const PublicGallery: React.FC = () => {
   const handleFilterClick = async (category: string) => {
     if (category === activeFilter) return;
     setActiveFilter(category);
-    await fetchImages(category);
+    if (category === 'All') {
+      setItems(allItems);
+    } else {
+      setItems(allItems.filter((i) => i.category === category));
+    }
   };
 
   const resolvedSrc = (item: PublicGalleryItem): string => {

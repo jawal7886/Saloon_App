@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 
 interface Service {
     id: string;
@@ -16,14 +16,11 @@ interface ServicesProps {
     serviceLoading: boolean;
     showServiceForm: boolean;
     editingService: Service | null;
-    viewingService: Service | null;
     deletingService: Service | null;
-    showViewForm: boolean;
     showDeleteForm: boolean;
     serviceFormData: any;
     handleAddService: () => void;
     handleEditService: (service: Service) => void;
-    handleViewService: (service: Service) => void;
     handleDeleteServiceClick: (service: Service) => void;
     handleDeleteService: (serviceId: string) => void;
     handleServiceFormChange: (field: string, value: any) => void;
@@ -31,25 +28,20 @@ interface ServicesProps {
     toggleServiceStatus: (serviceId: string) => void;
     setShowServiceForm: (show: boolean) => void;
     setEditingService: (service: Service | null) => void;
-    setShowViewForm: (show: boolean) => void;
-    setViewingService: (service: Service | null) => void;
     setShowDeleteForm: (show: boolean) => void;
     setDeletingService: (service: Service | null) => void;
 }
 
-const Services: React.FC<ServicesProps> = ({
+const Services = ({
     salonDetails,
     serviceLoading,
     showServiceForm,
     editingService,
-    viewingService,
     deletingService,
-    showViewForm,
     showDeleteForm,
     serviceFormData,
     handleAddService,
     handleEditService,
-    handleViewService,
     handleDeleteServiceClick,
     handleDeleteService,
     handleServiceFormChange,
@@ -57,11 +49,28 @@ const Services: React.FC<ServicesProps> = ({
     toggleServiceStatus,
     setShowServiceForm,
     setEditingService,
-    setShowViewForm,
-    setViewingService,
     setShowDeleteForm,
     setDeletingService
 }) => {
+    const [categories, setCategories] = useState([] as string[]);
+    const durationOptions = [10, 15, 20, 25, 30, 35, 40, 45, 50, 60, 75, 90, 105, 120];
+
+    useEffect(() => {
+        const fetchCategories = async () => {
+            try {
+                const res = await fetch('/api/categories', { headers: { 'Accept': 'application/json' } });
+                if (res.ok) {
+                    const data = await res.json();
+                    setCategories(Array.isArray(data) ? data.map((c: any) => c.name) : []);
+                } else {
+                    setCategories([]);
+                }
+            } catch (_) {
+                setCategories([]);
+            }
+        };
+        fetchCategories();
+    }, []);
     const handleImageFileSelect = (file: File | null) => {
         if (!file) {
             handleServiceFormChange('image', '');
@@ -164,16 +173,17 @@ const Services: React.FC<ServicesProps> = ({
                                     <label className="block text-sm font-medium text-gray-700 mb-2">
                                         Category <span className="text-red-500">*</span>
                                     </label>
-                                    <input
-                                        type="text"
+                                    <select
                                         value={serviceFormData.category}
                                         onChange={(e) => handleServiceFormChange('category', e.target.value)}
                                         className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#D4AF37] focus:border-[#D4AF37] transition-colors"
-                                        placeholder="e.g., Haircut, Beard, Spa"
                                         required
-                                        minLength={2}
-                                        maxLength={255}
-                                    />
+                                    >
+                                        <option value="">Select a category</option>
+                                        {categories.map((c) => (
+                                            <option key={c} value={c}>{c}</option>
+                                        ))}
+                                    </select>
                                 </div>
                                 <div>
                                     <label className="block text-sm font-medium text-gray-700 mb-2">
@@ -194,16 +204,17 @@ const Services: React.FC<ServicesProps> = ({
                                     <label className="block text-sm font-medium text-gray-700 mb-2">
                                         Duration <span className="text-red-500">*</span>
                                     </label>
-                                    <input
-                                        type="text"
+                                    <select
                                         value={serviceFormData.duration}
                                         onChange={(e) => handleServiceFormChange('duration', e.target.value)}
-                                        className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#D4AF37] focus:border-[#D4AF37] transition-colors"
-                                        placeholder="e.g., 30 min, 1 hour"
+                                        className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#D4AF37] focus:border-[#D4AF37] transition-colors bg-white"
                                         required
-                                        minLength={2}
-                                        maxLength={255}
-                                    />
+                                    >
+                                        <option value="">Select duration</option>
+                                        {durationOptions.map((m) => (
+                                            <option key={m} value={`${m} min`}>{`${m} min`}</option>
+                                        ))}
+                                    </select>
                                 </div>
                                 <div className="md:col-span-2">
                                     <label className="block text-sm font-medium text-gray-700 mb-2">Image</label>
@@ -299,121 +310,9 @@ const Services: React.FC<ServicesProps> = ({
                 </div>
             )}
 
-            {/* View Service Form Modal */}
-            {showViewForm && viewingService && (
-                <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-                    <div className="bg-white rounded-xl shadow-lg p-6 w-full max-w-2xl mx-4 max-h-[90vh] overflow-y-auto">
-                        <div className="flex justify-between items-center mb-6">
-                            <h3 className="text-xl font-bold text-gray-800 flex items-center gap-2">
-                                <svg className="w-6 h-6 text-blue-500" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
-                                    <path strokeLinecap="round" strokeLinejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-                                    <path strokeLinecap="round" strokeLinejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
-                                </svg>
-                                Service Details
-                            </h3>
-                            <button
-                                onClick={() => {
-                                    setShowViewForm(false);
-                                    setViewingService(null);
-                                }}
-                                className="text-gray-500 hover:text-gray-700"
-                            >
-                                <svg className="w-6 h-6" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
-                                    <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
-                                </svg>
-                            </button>
-                        </div>
-                        
-                        <div className="space-y-6">
-                            {/* Service Image */}
-                            {viewingService.image && (
-                                <div className="text-center">
-                                    <img 
-                                        src={viewingService.image} 
-                                        alt={viewingService.name}
-                                        className="w-full max-w-md h-48 object-cover rounded-lg mx-auto"
-                                    />
-                                </div>
-                            )}
-                            
-                            {/* Service Information */}
-                            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                                <div>
-                                    <label className="block text-sm font-medium text-gray-700 mb-2">Service Name</label>
-                                    <div className="px-3 py-2 bg-gray-50 border border-gray-300 rounded-lg text-gray-900">
-                                        {viewingService.name}
-                                    </div>
-                                </div>
-                                <div>
-                                    <label className="block text-sm font-medium text-gray-700 mb-2">Category</label>
-                                    <div className="px-3 py-2 bg-gray-50 border border-gray-300 rounded-lg text-gray-900">
-                                        {viewingService.category}
-                                    </div>
-                                </div>
-                                <div>
-                                    <label className="block text-sm font-medium text-gray-700 mb-2">Price</label>
-                                    <div className="px-3 py-2 bg-gray-50 border border-gray-300 rounded-lg text-gray-900">
-                                        ${viewingService.price}
-                                    </div>
-                                </div>
-                                <div>
-                                    <label className="block text-sm font-medium text-gray-700 mb-2">Duration</label>
-                                    <div className="px-3 py-2 bg-gray-50 border border-gray-300 rounded-lg text-gray-900">
-                                        {viewingService.duration}
-                                    </div>
-                                </div>
-                                <div className="md:col-span-2">
-                                    <label className="block text-sm font-medium text-gray-700 mb-2">Description</label>
-                                    <div className="px-3 py-2 bg-gray-50 border border-gray-300 rounded-lg text-gray-900 min-h-[60px]">
-                                        {viewingService.description || 'No description available'}
-                                    </div>
-                                </div>
-                                <div>
-                                    <label className="block text-sm font-medium text-gray-700 mb-2">Status</label>
-                                    <div className="px-3 py-2 bg-gray-50 border border-gray-300 rounded-lg">
-                                        <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${
-                                            viewingService.isActive 
-                                                ? 'bg-green-100 text-green-800' 
-                                                : 'bg-red-100 text-red-800'
-                                        }`}>
-                                            {viewingService.isActive ? 'Active' : 'Inactive'}
-                                        </span>
-                                    </div>
-                                </div>
-                                <div>
-                                    <label className="block text-sm font-medium text-gray-700 mb-2">Service ID</label>
-                                    <div className="px-3 py-2 bg-gray-50 border border-gray-300 rounded-lg text-gray-900 font-mono text-sm">
-                                        {viewingService.id}
-                                    </div>
-                                </div>
-                            </div>
-                            
-                            {/* Action Buttons */}
-                            <div className="flex justify-end gap-3 pt-4 border-t">
-                                <button
-                                    onClick={() => {
-                                        setShowViewForm(false);
-                                        setViewingService(null);
-                                    }}
-                                    className="px-4 py-2 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50 transition-colors"
-                                >
-                                    Close
-                                </button>
-                                <button
-                                    onClick={() => {
-                                        setShowViewForm(false);
-                                        setViewingService(null);
-                                        handleEditService(viewingService);
-                                    }}
-                                    className="bg-[#D4AF37] hover:bg-[#B8941F] text-white px-6 py-2 rounded-lg font-semibold transition-colors duration-200"
-                                >
-                                    Edit Service
-                                </button>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            )}
+            {/* Add Category Modal removed; using enum select */}
+
+            {/* View modal removed as per request */}
 
             {/* Delete Service Confirmation Modal */}
             {showDeleteForm && deletingService && (
@@ -545,28 +444,6 @@ const Services: React.FC<ServicesProps> = ({
                                         onClick={(e) => {
                                             e.preventDefault();
                                             e.stopPropagation();
-                                            handleViewService(service);
-                                        }}
-                                        disabled={serviceLoading}
-                                        className="bg-white/90 hover:bg-blue-500 text-blue-500 hover:text-white rounded-full p-2 transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed shadow-lg hover:shadow-xl"
-                                        title="View Service Details"
-                                    >
-                                        {serviceLoading ? (
-                                            <svg className="w-4 h-4 animate-spin" fill="none" viewBox="0 0 24 24">
-                                                <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
-                                                <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-                                            </svg>
-                                        ) : (
-                                            <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
-                                                <path strokeLinecap="round" strokeLinejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-                                                <path strokeLinecap="round" strokeLinejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
-                                            </svg>
-                                        )}
-                                    </button>
-                                    <button
-                                        onClick={(e) => {
-                                            e.preventDefault();
-                                            e.stopPropagation();
                                             handleEditService(service);
                                         }}
                                         disabled={serviceLoading}
@@ -634,6 +511,11 @@ const Services: React.FC<ServicesProps> = ({
                                         </button>
                                     </div>
                                 </div>
+                                {!service.isActive && (
+                                    <div className="absolute inset-0 bg-gray-600/70 flex items-center justify-center">
+                                        <span className="text-white text-xs font-semibold bg-gray-800 px-2 py-1 rounded">Inactive</span>
+                                    </div>
+                                )}
                             </div>
                         ))}
                     </div>

@@ -22,7 +22,9 @@ function App() {
     const [signupOpen, setSignupOpen] = useState(false);
     const [bookingOpen, setBookingOpen] = useState(false);
     const [loggedIn, setLoggedIn] = useState(false);
-    const [currentView, setCurrentView] = useState('home');
+    const [currentView, setCurrentView] = useState(() =>
+        window.location.pathname.startsWith('/admin') ? 'admin' : 'home'
+    );
     const [notification, setNotification] = useState({ message: '', type: 'success', isVisible: false });
     const [salon, setSalon] = useState(null);
     const pendingBookingRef = useRef(null);
@@ -38,6 +40,7 @@ function App() {
                         name: s.name,
                         tagLine: s.tag_line,
                         logo: s.logo,
+                        background_image: s.background_image,
                         phone1: s.phone1,
                         phone2: s.phone2,
                         email1: s.email1,
@@ -83,16 +86,9 @@ function App() {
         showNotification('Account created successfully! You are now logged in.', 'success');
     };
 
-    // Called when a service or protected action is clicked
-    const handleRequireLogin = (action) => {
-        if (!loggedIn) {
-            setLoginOpen(true);
-            if (typeof action === 'function') {
-                pendingBookingRef.current = action;
-            }
-        } else if (typeof action === 'function') {
-            action();
-        }
+    // Allow actions without forcing login; run the action directly
+    const allowAction = (action) => {
+        if (typeof action === 'function') action();
     };
 
     // For Booking: allow it to request login and then run booking after login
@@ -114,13 +110,28 @@ function App() {
 
     // Handle admin navigation
     const handleAdminClick = () => {
+        if (window.location.pathname !== '/admin') {
+            window.history.pushState({}, '', '/admin');
+        }
         setCurrentView('admin');
     };
 
     // Handle back to home
     const handleBackToHome = () => {
+        if (window.location.pathname !== '/') {
+            window.history.pushState({}, '', '/');
+        }
         setCurrentView('home');
     };
+
+    // Keep view in sync with browser navigation (back/forward)
+    useEffect(() => {
+        const onPopState = () => {
+            setCurrentView(window.location.pathname.startsWith('/admin') ? 'admin' : 'home');
+        };
+        window.addEventListener('popstate', onPopState);
+        return () => window.removeEventListener('popstate', onPopState);
+    }, []);
 
     return (
         <div className="min-h-screen bg-gray-100 flex flex-col">
@@ -128,15 +139,15 @@ function App() {
                 <>
                     <Header salon={salon} onLoginClick={handleLoginOpen} onSignupClick={handleSignupOpen} onBookingClick={handleBookingOpen} onAdminClick={handleAdminClick} />
                     <Hero salon={salon} onBookingClick={handleBookingOpen} />
-                    <Services onRequireLogin={handleRequireLogin} isLoggedIn={loggedIn} />
-                    <Pricing onRequireLogin={handleRequireLogin} isLoggedIn={loggedIn} />
+                    <Services onRequireLogin={allowAction} isLoggedIn={loggedIn} />
+                    <Pricing onRequireLogin={allowAction} isLoggedIn={loggedIn} />
                     <AboutUs />
                     <Gallery />
                     <Contact />
                     <Footer onAdminClick={handleAdminClick} />
                     <LoginModal isOpen={loginOpen} onClose={handleLoginClose} onSubmit={handleLoginSubmit} onShowSignup={handleShowSignup} />
                     <SignupModal isOpen={signupOpen} onClose={handleSignupClose} onSubmit={handleSignupSubmit} onShowLogin={handleShowLogin} />
-                    <Booking isOpen={bookingOpen} onClose={handleBookingClose} onRequireLogin={handleRequireLogin} isLoggedIn={loggedIn} onLoginAndBook={handleLoginAndBook} />
+                    <Booking isOpen={bookingOpen} onClose={handleBookingClose} onRequireLogin={allowAction} isLoggedIn={loggedIn} onLoginAndBook={handleLoginAndBook} />
                     <Notification 
                         message={notification.message}
                         type={notification.type}

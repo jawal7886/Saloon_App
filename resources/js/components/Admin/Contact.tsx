@@ -8,9 +8,10 @@ interface ContactProps {
     handleContactInputChange: (field: string, value: string) => void;
     updateMessageStatus: (messageId: string, status: string) => void;
     deleteMessage: (messageId: string) => void;
+    salonDetails?: any;
 }
 
-const Contact: React.FC<ContactProps> = ({
+const Contact = ({
     contactInfo,
     contactMessages,
     contactLoading,
@@ -18,10 +19,10 @@ const Contact: React.FC<ContactProps> = ({
     handleContactInputChange,
     updateMessageStatus,
     deleteMessage
-}) => {
+}: ContactProps) => {
     const [showCreateModal, setShowCreateModal] = useState(false);
     const [creating, setCreating] = useState(false);
-    const [formState, setFormState] = useState<any>({
+    const [formState, setFormState] = useState({
         business_name: contactInfo.business_name || '',
         phone: contactInfo.phone || '',
         email: contactInfo.email || '',
@@ -31,7 +32,7 @@ const Contact: React.FC<ContactProps> = ({
             monday: '', tuesday: '', wednesday: '', thursday: '', friday: '', saturday: '', sunday: ''
         },
         additional_info: contactInfo.additional_info || ''
-    });
+    } as any);
 
     const updateLocal = (field: string, value: any) => {
         if (field.startsWith('business_hours.')) {
@@ -71,6 +72,44 @@ const Contact: React.FC<ContactProps> = ({
         }
     };
 
+    const timeOptions = [
+        '06:00 AM','06:30 AM','07:00 AM','07:30 AM','08:00 AM','08:30 AM','09:00 AM','09:30 AM','10:00 AM','10:30 AM','11:00 AM','11:30 AM',
+        '12:00 PM','12:30 PM','01:00 PM','01:30 PM','02:00 PM','02:30 PM','03:00 PM','03:30 PM','04:00 PM','04:30 PM','05:00 PM','05:30 PM','06:00 PM','06:30 PM','07:00 PM','07:30 PM','08:00 PM'
+    ];
+
+    const renderHoursRow = (day: string, value: string) => {
+        const [start, end] = (value || '').split(' - ');
+        return (
+            <div key={day}>
+                <label className="block text-sm font-medium text-gray-700 mb-2 capitalize">{day}</label>
+                <div className="flex gap-2">
+                    <select
+                        value={start || ''}
+                        onChange={(e) => {
+                            const next = `${e.target.value}${end ? ` - ${end}` : ''}`;
+                            handleContactInputChange(`business_hours.${day}`, next);
+                        }}
+                        className="w-1/2 px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#D4AF37] focus:border-[#D4AF37]"
+                    >
+                        <option value="">Start</option>
+                        {timeOptions.map(t => (<option key={t} value={t}>{t}</option>))}
+                    </select>
+                    <select
+                        value={end || ''}
+                        onChange={(e) => {
+                            const next = `${start || ''}${e.target.value ? ` - ${e.target.value}` : ''}`;
+                            handleContactInputChange(`business_hours.${day}`, next);
+                        }}
+                        className="w-1/2 px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#D4AF37] focus:border-[#D4AF37]"
+                    >
+                        <option value="">End</option>
+                        {timeOptions.map(t => (<option key={t} value={t}>{t}</option>))}
+                    </select>
+                </div>
+            </div>
+        );
+    };
+
     return (
         <div className="space-y-8">
             {/* Contact Information Management */}
@@ -82,7 +121,7 @@ const Contact: React.FC<ContactProps> = ({
                     </svg>
                     Contact Information
                 </h2>
-                    <button
+                    {/* <button
                         type="button"
                         onClick={() => {
                             setFormState({
@@ -101,7 +140,7 @@ const Contact: React.FC<ContactProps> = ({
                         className="bg-[#D4AF37] hover:bg-[#B8941F] text-white px-4 py-2 rounded-lg font-semibold transition-colors duration-200"
                     >
                         Add Contact
-                    </button>
+                    </button> */}
                 </div>
                 
                 <form onSubmit={handleContactInfoSubmit} className="space-y-6" noValidate>
@@ -163,16 +202,7 @@ const Contact: React.FC<ContactProps> = ({
                         <h3 className="text-lg font-semibold text-gray-800 mb-4">Business Hours</h3>
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                             {Object.entries(contactInfo.business_hours).map(([day, hours]) => (
-                                <div key={day}>
-                                    <label className="block text-sm font-medium text-gray-700 mb-2 capitalize">{day}</label>
-                                    <input
-                                        type="text"
-                                        value={hours}
-                                        onChange={(e) => handleContactInputChange(`business_hours.${day}`, e.target.value)}
-                                        className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#D4AF37] focus:border-[#D4AF37] transition-colors"
-                                        placeholder="e.g., 9:00 AM - 7:00 PM"
-                                    />
-                                </div>
+                                renderHoursRow(day, hours as string)
                             ))}
                         </div>
                     </div>

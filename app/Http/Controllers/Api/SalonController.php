@@ -33,6 +33,7 @@ class SalonController extends Controller
             'name' => 'required|string|max:255',
             'tag_line' => 'nullable|string|max:255',
             'logo' => 'nullable|string', // Allow base64 images (much larger than 255 chars)
+            'background_image' => 'nullable|string', // Allow base64 background image
             'address' => 'nullable|string|max:255',
             'phone1' => 'nullable|string|max:50',
             'phone2' => 'nullable|string|max:50',
@@ -90,6 +91,7 @@ class SalonController extends Controller
             'name' => 'sometimes|required|string|max:255',
             'tag_line' => 'nullable|string|max:255',
             'logo' => 'nullable|string', // Allow base64 images (much larger than 255 chars)
+            'background_image' => 'nullable|string', // Allow base64 background image
             'address' => 'nullable|string|max:255',
             'phone1' => 'nullable|string|max:50',
             'phone2' => 'nullable|string|max:50',

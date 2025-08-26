@@ -11,6 +11,7 @@ class Salon extends Model
         'name',
         'tag_line',
         'logo',
+        'background_image', // can store base64 data URL or URL string
         'address',
         'phone1',
         'phone2',

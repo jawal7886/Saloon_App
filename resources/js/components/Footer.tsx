@@ -129,7 +129,7 @@ const Footer = ({ onAdminClick }: FooterProps) => {
                             ))}
                             <li className="group">
                                 <button 
-                                    onClick={onAdminClick}
+                                    onClick={() => { if (onAdminClick) onAdminClick(); window.location.href = '/admin'; }}
                                     className="flex items-center text-sm hover:text-[#D4AF37] transition-all duration-300 hover:translate-x-2 hover:font-medium w-full text-left bg-[#D4AF37]/10 px-2 py-1 "
                                 >
                                     <span className="w-2 h-2 bg-[#D4AF37] rounded-full mr-3 group-hover:scale-125 transition-transform"></span>

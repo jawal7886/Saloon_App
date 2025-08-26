@@ -32,6 +32,7 @@ class OfferController extends Controller
     {
         $request->validate([
             'title' => 'required|string|max:255',
+            'category' => 'required|string|in:haircut,beard,shave,facial,massage,hair_color,kids,package,waxing,threading',
             'description' => 'required|string',
             'original_price' => 'required|numeric|min:0',
             'discounted_price' => 'required|numeric|min:0',
@@ -58,6 +59,7 @@ class OfferController extends Controller
 
         $request->validate([
             'title' => 'required|string|max:255',
+            'category' => 'required|string|in:haircut,beard,shave,facial,massage,hair_color,kids,package,waxing,threading',
             'description' => 'required|string',
             'original_price' => 'required|numeric|min:0',
             'discounted_price' => 'required|numeric|min:0',

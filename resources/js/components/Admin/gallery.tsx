@@ -18,21 +18,26 @@ interface GalleryProps {
     salonDetails: any;
 }
 
-const Gallery: React.FC<GalleryProps> = ({ salonDetails }) => {
-    const [galleryItems, setGalleryItems] = useState<GalleryItem[]>([]);
+const Gallery = ({ salonDetails }: GalleryProps) => {
+    const [galleryItems, setGalleryItems] = useState([] as any);
     const [loading, setLoading] = useState(true);
     const [showForm, setShowForm] = useState(false);
-    const [editingItem, setEditingItem] = useState<GalleryItem | null>(null);
-    const [deletingItem, setDeletingItem] = useState<GalleryItem | null>(null);
+    const [editingItem, setEditingItem] = useState(null as any);
+    const [deletingItem, setDeletingItem] = useState(null as any);
     const [showDeleteForm, setShowDeleteForm] = useState(false);
     const [uploading, setUploading] = useState(false);
-    const [selectedFile, setSelectedFile] = useState<File | null>(null);
-    const [previewUrl, setPreviewUrl] = useState<string>('');
-    const [categories, setCategories] = useState<string[]>([]);
+    const [selectedFile, setSelectedFile] = useState(null as any);
+    const [previewUrl, setPreviewUrl] = useState('');
+    const [categories, setCategories] = useState([] as any);
     const [showAddCategory, setShowAddCategory] = useState(false);
     const [newCategory, setNewCategory] = useState('');
+    const [categoryError, setCategoryError] = useState('');
+    enum CategoryError {
+        Duplicate = 'Duplicate category',
+        Invalid = 'Category must start with a capital letter and be 2+ chars'
+    }
     const [galleryError, setGalleryError] = useState('');
-    const [fieldErrors, setFieldErrors] = useState<any>({});
+    const [fieldErrors, setFieldErrors] = useState({} as any);
 
     const [formData, setFormData] = useState({
         category: '',
@@ -75,7 +80,7 @@ const Gallery: React.FC<GalleryProps> = ({ salonDetails }) => {
     }, []);
 
     // Handle file selection
-    const handleFileSelect = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const handleFileSelect = (event: any) => {
         const file = event.target.files?.[0];
         if (file) {
             setSelectedFile(file);
@@ -113,7 +118,7 @@ const Gallery: React.FC<GalleryProps> = ({ salonDetails }) => {
     };
 
     // Handle form submission
-    const handleSubmit = async (e: React.FormEvent) => {
+    const handleSubmit = async (e: any) => {
         e.preventDefault(); // Prevent default form submission
         setGalleryError('');
         setFieldErrors({});
@@ -278,14 +283,35 @@ const Gallery: React.FC<GalleryProps> = ({ salonDetails }) => {
 
     // Add new category handler
     const handleAddCategory = async () => {
-        if (!newCategory.trim()) return;
+        setCategoryError('');
+        const raw = newCategory.trim();
+        if (!raw) return;
+        // Normalize: Capitalize first letter
+        const formatted = raw.charAt(0).toUpperCase() + raw.slice(1);
+        // Validate: starts with capital and at least 2 chars
+        const startsWithCap = /^[A-Z].{1,}/.test(formatted);
+        if (!startsWithCap) {
+            setCategoryError(CategoryError.Invalid);
+            return;
+        }
+        // Check duplicate (case-insensitive)
+        const exists = categories.some(c => c.toLowerCase() === formatted.toLowerCase());
+        if (exists) {
+            setCategoryError(CategoryError.Duplicate);
+            return;
+        }
         try {
-            await axios.post('/api/categories', { name: newCategory });
+            await axios.post('/api/categories', { name: formatted });
             setNewCategory('');
             setShowAddCategory(false);
             fetchCategories();
-        } catch (error) {
-            alert('Failed to add category');
+        } catch (error: any) {
+            const apiMsg = error?.response?.data?.message || error?.response?.data?.error;
+            if (apiMsg && /exist|taken|duplicate/i.test(apiMsg)) {
+                setCategoryError(CategoryError.Duplicate);
+            } else {
+                setCategoryError(apiMsg || 'Failed to add category');
+            }
         }
     };
 
@@ -299,12 +325,12 @@ const Gallery: React.FC<GalleryProps> = ({ salonDetails }) => {
                     Gallery Management
                 </h2>
                 <div className="flex gap-2">
-                    <button
+                    {/* <button
                         onClick={() => setShowAddCategory(true)}
                         className="bg-blue-500 hover:bg-blue-700 text-white px-4 py-2 rounded-lg font-semibold transition-colors duration-200"
                     >
                         + Add New Category
-                    </button>
+                    </button> */}
                     <button
                         onClick={() => { resetForm(); setShowForm(true); }}
                         className="bg-[#D4AF37] hover:bg-[#B8941F] text-white px-4 py-2 rounded-lg font-semibold transition-colors duration-200 flex items-center gap-2"
@@ -329,6 +355,9 @@ const Gallery: React.FC<GalleryProps> = ({ salonDetails }) => {
                             className="w-full px-3 py-2 border border-gray-300 rounded-lg mb-4"
                             placeholder="Category name"
                         />
+                        {categoryError && (
+                            <div className="text-red-600 text-sm -mt-3 mb-3">{categoryError}</div>
+                        )}
                         <div className="flex justify-end gap-2">
                             <button
                                 onClick={() => setShowAddCategory(false)}
@@ -578,7 +607,7 @@ const Gallery: React.FC<GalleryProps> = ({ salonDetails }) => {
                                 <path strokeLinecap="round" strokeLinejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
                             </svg>
                             <p className="mt-4 text-gray-600">No gallery items found</p>
-                            <button
+                            {/* <button
                                 onClick={() => {
                                     resetForm();
                                     setShowForm(true);
@@ -586,7 +615,7 @@ const Gallery: React.FC<GalleryProps> = ({ salonDetails }) => {
                                 className="mt-4 bg-[#D4AF37] hover:bg-[#B8941F] text-white px-4 py-2 rounded-lg font-semibold transition-colors duration-200"
                             >
                                 Add First Image
-                            </button>
+                            </button> */}
                         </div>
                     ) : (
                         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
