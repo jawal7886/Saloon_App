@@ -9,6 +9,7 @@ import OffersAdmin from './offers';
 import Gallery from './gallery';
 import AdminAppointments from './appointment';
 import POS from './POS/POS';
+import { useAuth } from '../Auth/AuthContext';
 
 interface AdminProps {
     onBack?: () => void;
@@ -70,6 +71,7 @@ function getCsrfToken() {
 }
 
 const Admin = ({ onBack }: AdminProps) => {
+    const { user, logout } = useAuth();
     const [salonDetails, setSalonDetails] = useState({
         name: '', tagLine: '', logo: '', background_image: '', address: '', addressPicked: false, phone1: '', phone2: '', email1: '', email2: '',
         hours: { monday: '', tuesday: '', wednesday: '', thursday: '', friday: '', saturday: '', sunday: '' },
@@ -251,36 +253,39 @@ const Admin = ({ onBack }: AdminProps) => {
                         },
                         additional_info: prev.additional_info || ''
                     }));
-                    // Fetch services in the background and update state when ready
-                    (async () => {
-                        try {
-                            const svcRes = await fetch('/api/services', {
-                                method: 'GET',
-                                headers: {
-                                    'Content-Type': 'application/json',
-                                    'Accept': 'application/json',
-                                } as HeadersInit,
-                            });
-                            if (svcRes.ok) {
-                                const servicesData = await svcRes.json();
-                                const services = servicesData.map((service: any) => ({
-                                    id: service.id.toString(),
-                                    name: service.name,
-                                    description: service.description || '',
-                                    price: parseFloat(service.price),
-                                    duration: service.duration,
-                                    category: service.category,
-                                    image: service.image || '',
-                                    isActive: (service.is_active !== undefined && service.is_active !== null)
-                                        ? Boolean(Number(service.is_active))
-                                        : ((service.isActive !== undefined && service.isActive !== null)
-                                            ? Boolean(service.isActive)
-                                            : true)
-                                }));
-                                setSalonDetails(prev => ({ ...prev, services }));
-                            }
-                        } catch (_) { /* ignore */ }
-                    })();
+                    // Fetch services (backward compatibility)
+                    try {
+                        const svcRes = await fetch(`/api/services`, {
+                            method: 'GET',
+                            headers: {
+                                'Content-Type': 'application/json',
+                                'Accept': 'application/json',
+                            } as HeadersInit,
+                        });
+                        
+                        let services: Service[] = [];
+                        if (svcRes.ok) {
+                            const servicesData = await svcRes.json();
+                            services = servicesData.map((service: any) => ({
+                                id: service.id.toString(),
+                                name: service.name,
+                                description: service.description || '',
+                                price: parseFloat(service.price),
+                                duration: service.duration,
+                                category: service.category,
+                                image: service.image || '',
+                                isActive: (service.is_active !== undefined && service.is_active !== null)
+                                    ? Boolean(Number(service.is_active))
+                                    : ((service.isActive !== undefined && service.isActive !== null)
+                                        ? Boolean(service.isActive)
+                                        : true)
+                            }));
+                        }
+                        setSalonDetails(prev => ({ ...prev, services }));
+                    } catch (error) {
+                        console.error('Error fetching services:', error);
+                        setSalonDetails(prev => ({ ...prev, services: [] }));
+                    }
                 } else {
                     setMessage('No salon found. Please create one.');
                     setMessageType('error');
@@ -527,10 +532,10 @@ const Admin = ({ onBack }: AdminProps) => {
         setServiceLoading(true);
         
         // Validate required fields
-        const { name, price, duration, category } = serviceFormData;
+        const { name, price, duration, category, description } = serviceFormData;
         
-        if (!name || !price || !duration || !category) {
-            setMessage('Please fill in all required fields');
+        if (!name || !price || !duration || !category || !(description && String(description).trim().length > 0)) {
+            setMessage('Please fill in all required fields (including description)');
             setMessageType('error');
             setServiceLoading(false);
             return;
@@ -555,7 +560,7 @@ const Admin = ({ onBack }: AdminProps) => {
         
         const serviceData = {
             name: name.trim(),
-            description: serviceFormData.description || '',
+            description: String(serviceFormData.description || '').trim(),
             price: priceValue,
             duration: duration.trim(),
             category: category.trim(),
@@ -601,6 +606,16 @@ const Admin = ({ onBack }: AdminProps) => {
                 // Close the form modal
                 setShowServiceForm(false);
                 setEditingService(null);
+                // Reset form data to avoid stale values on next add
+                setServiceFormData({
+                    name: '',
+                    category: '',
+                    price: '',
+                    duration: '',
+                    image: '',
+                    description: '',
+                    isActive: true
+                });
                 
                 // Clear message after 3 seconds
                 setTimeout(() => {
@@ -627,6 +642,8 @@ const Admin = ({ onBack }: AdminProps) => {
                     const validationErrors = Object.values(errorData.details).flat();
                     errorMessage = validationErrors.join(', ');
                 }
+                // Append HTTP status for easier debugging
+                errorMessage = `${errorMessage} (HTTP ${response.status})`;
                 
                 setMessage(errorMessage);
                 setMessageType('error');
@@ -864,7 +881,7 @@ const Admin = ({ onBack }: AdminProps) => {
     };
 
     return (
-        <div className="min-h-screen bg-gradient-to-br from-gray-50 to-gray-100 flex">
+        <div className="min-h-screen bg-gray-50 flex flex-col lg:flex-row">
             {activeSection !== 'POS' && (
                 <Sidebar 
                     activeSection={activeSection}
@@ -873,28 +890,75 @@ const Admin = ({ onBack }: AdminProps) => {
                 />
             )}
             
-            <main className={`flex-1 flex flex-col items-center py-10 px-4 ${activeSection === 'POS' ? 'w-full' : ''}`}>
-                <div className={`w-full ${activeSection === 'POS' ? '' : 'max-w-3xl'}`}>
+            <main className={`flex-1 flex flex-col py-4 px-2 sm:py-6 sm:px-4 lg:py-8 lg:px-6 ${activeSection === 'POS' ? 'w-full' : ''}`}>
+                <div className={`w-full ${activeSection === 'POS' ? '' : 'max-w-4xl mx-auto'}`}>
                     {activeSection !== 'POS' && (
-                        <>
-                            <h1 className="text-3xl font-bold text-[#8B4513] mb-2 flex items-center gap-3">
-                                <svg className="w-9 h-9 text-[#D4AF37]" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
-                                    <path strokeLinecap="round" strokeLinejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
-                                    <path strokeLinecap="round" strokeLinejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-                                </svg>
-                                Admin Dashboard
-                            </h1>
-                            <p className="text-[#D4AF37] mb-8">Manage your salon details</p>
-                        </>
+                        <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-4 sm:p-6 mb-6 sm:mb-8">
+                            <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-4">
+                                <div className="flex-1 min-w-0 pl-12 lg:pl-0">
+                                    <div className="flex items-center gap-3 mb-2">
+                                        <div className="w-10 h-10 bg-gradient-to-br from-[#D4AF37] to-[#B8941F] rounded-xl flex items-center justify-center shadow-lg">
+                                            <svg className="w-6 h-6 text-white" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
+                                                <path strokeLinecap="round" strokeLinejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+                                                <path strokeLinecap="round" strokeLinejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                                            </svg>
+                                        </div>
+                                        <div>
+                                            <h1 className="text-xl sm:text-2xl lg:text-3xl font-bold text-gray-900 mb-1">
+                                                Admin Dashboard
+                                            </h1>
+                                            <p className="text-gray-600 text-sm sm:text-base font-medium">
+                                                Manage your salon details
+                                            </p>
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                {/* User Info & Logout */}
+                                <div className="flex items-center gap-3 flex-shrink-0">
+                                    <div className="text-right hidden sm:block">
+                                        <p className="text-sm font-semibold text-gray-900 truncate max-w-[150px] lg:max-w-none">{user?.name}</p>
+                                        <p className="text-xs text-gray-500 truncate max-w-[150px] lg:max-w-none">{user?.email}</p>
+                                    </div>
+                                    <div className="flex items-center gap-2">
+                                        <div className="w-10 h-10 bg-gradient-to-br from-gray-100 to-gray-200 rounded-xl flex items-center justify-center border border-gray-300">
+                                            <svg className="w-5 h-5 text-gray-600" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
+                                                <path strokeLinecap="round" strokeLinejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+                                            </svg>
+                                        </div>
+                                        <button
+                                            onClick={logout}
+                                            className="bg-gradient-to-r from-red-500 to-red-600 hover:from-red-600 hover:to-red-700 text-white px-4 py-2 rounded-xl font-semibold transition-all duration-200 flex items-center gap-2 text-sm shadow-lg hover:shadow-xl transform hover:scale-105"
+                                        >
+                                            <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
+                                                <path strokeLinecap="round" strokeLinejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
+                                            </svg>
+                                            <span className="hidden sm:inline">Logout</span>
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
                     )}
                     
                     {message && (
-                        <div className={`mb-6 p-4 rounded-lg ${
+                        <div className={`mb-6 p-4 rounded-xl shadow-lg ${
                             messageType === 'success' 
-                                ? 'bg-green-100 border border-green-400 text-green-700' 
-                                : 'bg-red-100 border border-red-400 text-red-700'
+                                ? 'bg-gradient-to-r from-green-50 to-green-100 border-l-4 border-green-500 text-green-800' 
+                                : 'bg-gradient-to-r from-red-50 to-red-100 border-l-4 border-red-500 text-red-800'
                         }`}>
-                            {message}
+                            <div className="flex items-center">
+                                {messageType === 'success' ? (
+                                    <svg className="w-5 h-5 text-green-500 mr-3" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
+                                        <path strokeLinecap="round" strokeLinejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                                    </svg>
+                                ) : (
+                                    <svg className="w-5 h-5 text-red-500 mr-3" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
+                                        <path strokeLinecap="round" strokeLinejoin="round" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                                    </svg>
+                                )}
+                                <span className="font-medium">{message}</span>
+                            </div>
                         </div>
                     )}
                     

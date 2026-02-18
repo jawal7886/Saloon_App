@@ -3,88 +3,71 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
-use Illuminate\Http\Request;
 use App\Models\User;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Facades\Auth;
-use Illuminate\Validation\ValidationException;
-use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 
 class AuthController extends Controller
 {
-    /**
-     * Register a new user
-     */
-    public function register(Request $request)
-    {
-        $request->validate([
-            'name' => 'required|string|max:255',
-            'email' => 'required|string|email|max:255|unique:users',
-        ]);
 
-        $user = User::create([
-            'name' => $request->name,
-            'email' => $request->email,
-            // Generate a random password since signup is email-only
-            'password' => Hash::make(Str::random(32)),
-        ]);
-
-        // Log the user in after registration
-        Auth::login($user);
-
-        return response()->json([
-            'message' => 'User registered successfully',
-            'user' => $user,
-            'authenticated' => true
-        ], 201);
-    }
-
-    /**
-     * Login user
-     */
     public function login(Request $request)
     {
-        $request->validate([
-            'email' => 'required|string|email',
+        $validated = $request->validate([
+            'email' => ['required', 'email'],
+            'password' => ['required', 'string'],
         ]);
 
-        // Email-only login: find the user by email and log them in
-        $user = User::where('email', $request->email)->first();
-        if (!$user) {
-            throw ValidationException::withMessages([
-                'email' => ['No account found for this email. Please sign up.'],
-            ]);
+        $user = User::where('email', $validated['email'])->first();
+
+        if (!$user || !Hash::check($validated['password'], $user->password)) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Invalid credentials',
+            ], 422);
         }
 
-        Auth::login($user);
+        // Only allow admin users to login
+        if (!$user->is_admin) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Access denied. Admin privileges required.',
+            ], 403);
+        }
+
+        $token = $user->createToken('api')->plainTextToken;
+
         return response()->json([
-            'message' => 'Login successful',
-            'user' => $user,
-            'authenticated' => true
+            'success' => true,
+            'data' => [
+                'user' => $user,
+                'token' => $token,
+            ],
+            'message' => 'Logged in successfully',
         ]);
     }
 
-    /**
-     * Logout user
-     */
     public function logout(Request $request)
     {
-        Auth::logout();
+        // Try to get the user from the token if available
+        $user = $request->user();
         
+        if ($user) {
+            // Delete the current access token
+            $user->currentAccessToken()->delete();
+        }
+
         return response()->json([
+            'success' => true,
             'message' => 'Logged out successfully',
-            'authenticated' => false
         ]);
     }
 
-    /**
-     * Get current user
-     */
     public function user(Request $request)
     {
         return response()->json([
-            'user' => Auth::user(),
-            'authenticated' => Auth::check()
+            'success' => true,
+            'data' => $request->user(),
         ]);
     }
 }

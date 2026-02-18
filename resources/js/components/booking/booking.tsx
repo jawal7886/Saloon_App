@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import axios from 'axios';
+import { api } from '../../api/client';
 import CountryCodeSelect from '../CountryCodeSelect';
 
 interface BookingFormData {
@@ -62,10 +63,41 @@ const Booking = ({ isOpen, onClose, onRequireLogin, isLoggedIn, onLoginAndBook }
 
   const [errors, setErrors] = useState({} as any);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [submitResult, setSubmitResult] = useState<{ status: 'success' | 'error' | null; message?: string }>({ status: null });
   const [services, setServices] = useState([] as BookingService[]);
   const CATEGORY_OPTIONS = ['haircut','beard','shave','facial','massage','hair_color','kids','package','waxing','threading'];
   const [activeCategory, setActiveCategory] = useState('all');
   const [barbers, setBarbers] = useState([] as BookingBarber[]);
+  
+  // Progress UI: define logical steps and completion state
+  const steps = useMemo(() => (
+    [
+      { key: 'personal', label: 'Personal' },
+      { key: 'service', label: 'Service' },
+      { key: 'schedule', label: 'Schedule' },
+      { key: 'barber', label: 'Barber' },
+      { key: 'confirm', label: 'Confirm' },
+    ]
+  ), []);
+
+  const getCompletionState = () => {
+    const completed = {
+      personal: !!formData.name.trim() && !!formData.email.trim() && !!formData.phone.trim(),
+      service: !!formData.service,
+      schedule: !!formData.date && !!formData.time,
+      barber: !!formData.barber,
+    } as Record<string, boolean>;
+    const total = steps.length;
+    const doneCount = (completed.personal ? 1 : 0)
+      + (completed.service ? 1 : 0)
+      + (completed.schedule ? 1 : 0)
+      + (completed.barber ? 1 : 0)
+      + ((completed.personal && completed.service && completed.schedule && completed.barber) ? 1 : 0);
+    const percent = Math.round((doneCount / total) * 100);
+    return { completed, percent };
+  };
+
+  const { completed: stepCompleted, percent: progressPercent } = getCompletionState();
 
   // Load services from API and build categories
   useEffect(() => {
@@ -92,7 +124,7 @@ const Booking = ({ isOpen, onClose, onRequireLogin, isLoggedIn, onLoginAndBook }
         setServices([]);
       }
       try {
-        const res = await axios.get('/api/barbers', { headers: { Accept: 'application/json' } });
+        const res = await api.get('/barbers');
         const raw = Array.isArray(res.data)
           ? res.data
           : (Array.isArray((res.data as any)?.data) ? (res.data as any).data : []);
@@ -231,9 +263,8 @@ const Booking = ({ isOpen, onClose, onRequireLogin, isLoggedIn, onLoginAndBook }
       };
 
       const { data } = await axios.post('/api/appointments', payload);
-
-      alert(data?.message || `Booking confirmed! We'll see you on ${formData.date} at ${formData.time}.`);
-      handleClose();
+      const successMsg = data?.message || `Booking confirmed for ${formData.date} at ${formData.time}.`;
+      setSubmitResult({ status: 'success', message: successMsg });
     } catch (error: any) {
       const apiMessage = error?.response?.data?.message;
       const apiErrors = error?.response?.data?.errors;
@@ -253,7 +284,7 @@ const Booking = ({ isOpen, onClose, onRequireLogin, isLoggedIn, onLoginAndBook }
         });
         setErrors(mapped);
       }
-      alert(apiMessage || 'Failed to book appointment. Please try again.');
+      setSubmitResult({ status: 'error', message: apiMessage || 'Failed to book appointment. Please try again.' });
     } finally {
       setIsSubmitting(false);
     }
@@ -310,10 +341,76 @@ const Booking = ({ isOpen, onClose, onRequireLogin, isLoggedIn, onLoginAndBook }
           <p className="text-[#F5F5DC] mt-2">Choose your service and preferred time slot</p>
         </div>
 
-        {/* Form */}
+        {/* Progress / Steps */}
+        <div className="px-6 pt-4">
+          <div className="flex items-center justify-between">
+            {steps.map((s, idx) => {
+              const isDone = stepCompleted[s.key] || (s.key === 'confirm' && progressPercent === 100);
+              return (
+                <div key={s.key} className="flex items-center flex-1">
+                  <div className={`flex items-center justify-center h-8 w-8 rounded-full text-sm font-semibold ${isDone ? 'bg-[#D4AF37] text-white' : 'bg-gray-200 text-gray-600'}`}>
+                    {isDone ? (
+                      <svg className="h-5 w-5" viewBox="0 0 20 20" fill="currentColor"><path fillRule="evenodd" d="M16.707 5.293a1 1 0 00-1.414 0L8 12.586 4.707 9.293A1 1 0 103.293 10.707l4 4a1 1 0 001.414 0l8-8a1 1 0 000-1.414z" clipRule="evenodd"/></svg>
+                    ) : (
+                      <span>{idx + 1}</span>
+                    )}
+                  </div>
+                  <span className="ml-2 text-sm font-medium text-gray-800 whitespace-nowrap">{s.label}</span>
+                  {idx < steps.length - 1 && <div className="flex-1 h-0.5 mx-3 bg-gray-200" />}
+                </div>
+              );
+            })}
+          </div>
+          <div className="mt-3 h-2 w-full bg-gray-200 rounded-full overflow-hidden">
+            <div className="h-full bg-[#D4AF37] transition-all" style={{ width: `${progressPercent}%` }} />
+          </div>
+          <div className="mt-1 text-right text-xs text-gray-600">{progressPercent}% complete</div>
+        </div>
+
+        {/* Success / Error Result */}
+        {submitResult.status === 'success' && (
+          <div className="flex-1 p-10 flex flex-col items-center justify-center text-center space-y-6">
+            <div className="h-16 w-16 rounded-full bg-green-100 text-green-700 flex items-center justify-center">
+              <svg className="h-8 w-8" viewBox="0 0 20 20" fill="currentColor"><path fillRule="evenodd" d="M16.707 5.293a1 1 0 00-1.414 0L8 12.586 4.707 9.293A1 1 0 103.293 10.707l4 4a1 1 0 001.414 0l8-8a1 1 0 000-1.414z" clipRule="evenodd"/></svg>
+            </div>
+            <div>
+              <h3 className="text-2xl font-bold text-gray-900">Appointment booked successfully</h3>
+              <p className="mt-2 text-gray-600">{submitResult.message}</p>
+            </div>
+            <div className="w-full max-w-md mx-auto bg-gray-50 rounded-xl p-5 text-left">
+              <div className="grid grid-cols-2 gap-3 text-sm text-gray-700">
+                <div className="font-medium text-gray-500">Service</div>
+                <div>{selectedService?.name || '-'}</div>
+                <div className="font-medium text-gray-500">Date</div>
+                <div>{formData.date || '-'}</div>
+                <div className="font-medium text-gray-500">Time</div>
+                <div>{formData.time || '-'}</div>
+                <div className="font-medium text-gray-500">Barber</div>
+                <div>{(barbers.find(b => b.id === formData.barber)?.name) || '-'}</div>
+              </div>
+            </div>
+            <div className="flex gap-4">
+              <button
+                onClick={() => { setSubmitResult({ status: null }); handleClose(); }}
+                className="px-6 py-3 bg-[#D4AF37] text-white rounded-lg font-semibold hover:bg-[#B8860B]"
+              >
+                Done
+              </button>
+              <button
+                onClick={() => { setSubmitResult({ status: null }); /* keep modal open for another booking */ }}
+                className="px-6 py-3 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50"
+              >
+                Book Another
+              </button>
+            </div>
+          </div>
+        )}
+
+        {submitResult.status !== 'success' && (
+        /* Form */
         <form onSubmit={handleSubmit} className="flex-1 flex flex-col min-h-0">
           {/* Error Summary */}
-          {Object.keys(errors).length > 0 && (
+          {(submitResult.status === 'error' || Object.keys(errors).length > 0) && (
             <div className="bg-red-50 border-l-4 border-red-400 p-4 mx-6 mt-6">
               <div className="flex">
                 <div className="flex-shrink-0">
@@ -323,7 +420,7 @@ const Booking = ({ isOpen, onClose, onRequireLogin, isLoggedIn, onLoginAndBook }
                 </div>
                 <div className="ml-3">
                   <h3 className="text-sm font-medium text-red-800">
-                    Please complete the following required fields:
+                    {submitResult.status === 'error' ? submitResult.message : 'Please complete the following required fields:'}
                   </h3>
                   <div className="mt-2 text-sm text-red-700">
                     <ul className="list-disc pl-5 space-y-1">
@@ -584,6 +681,7 @@ const Booking = ({ isOpen, onClose, onRequireLogin, isLoggedIn, onLoginAndBook }
             </div>
           </div>
         </form>
+        )}
       </div>
     </div>
   );

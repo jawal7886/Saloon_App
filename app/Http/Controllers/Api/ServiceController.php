@@ -15,7 +15,17 @@ class ServiceController extends Controller
     public function index()
     {
         try {
-            $services = Service::all();
+            // Check if salon_id is provided in the request
+            $salonId = request()->get('salon_id');
+            
+            if ($salonId) {
+                // Filter services by the provided salon_id
+                $services = Service::where('salon_id', $salonId)->get();
+            } else {
+                // For backward compatibility, return all services (temporary fix)
+                $services = Service::all();
+            }
+            
             return response()->json($services);
         } catch (\Exception $e) {
             Log::error('Error fetching services: ' . $e->getMessage());
@@ -36,7 +46,7 @@ class ServiceController extends Controller
             
             $data = $request->validate([
                 'name' => 'required|string|max:255',
-                'description' => 'nullable|string',
+                'description' => 'required|string',
                 'price' => 'required|numeric|min:0',
                 'duration' => 'required|string|max:255',
                 'category' => 'required|string|max:255',
@@ -44,6 +54,21 @@ class ServiceController extends Controller
                 'is_active' => 'boolean',
                 'salon_id' => 'required|exists:salons,id',
             ]);
+
+            // Enforce image size limit (~1 MB) when base64 data URL is provided
+            if ($request->filled('image') && is_string($request->image) && str_starts_with($request->image, 'data:image')) {
+                $base64 = $request->image;
+                $commaPos = strpos($base64, ',');
+                $payload = $commaPos !== false ? substr($base64, $commaPos + 1) : $base64;
+                $approxBytes = (int) (strlen($payload) * 3 / 4); // rough estimate
+                $maxBytes = 1024 * 1024; // 1 MB
+                if ($approxBytes > $maxBytes) {
+                    return response()->json([
+                        'error' => 'Validation failed',
+                        'details' => ['image' => ['Image is too large. Maximum size is 1 MB.']]
+                    ], 422);
+                }
+            }
 
             // Ensure is_active is boolean
             if (isset($data['is_active'])) {
@@ -117,7 +142,7 @@ class ServiceController extends Controller
             }
             
             if ($request->has('description')) {
-                $validationRules['description'] = 'nullable|string';
+                $validationRules['description'] = 'required|string';
                 $updateData['description'] = $request->description;
             }
             
@@ -139,6 +164,20 @@ class ServiceController extends Controller
             if ($request->has('image')) {
                 $validationRules['image'] = 'nullable|string';
                 $updateData['image'] = $request->image;
+                // Validate image size if it's a base64 data URL
+                if (is_string($request->image) && str_starts_with($request->image, 'data:image')) {
+                    $base64 = $request->image;
+                    $commaPos = strpos($base64, ',');
+                    $payload = $commaPos !== false ? substr($base64, $commaPos + 1) : $base64;
+                    $approxBytes = (int) (strlen($payload) * 3 / 4); // rough estimate
+                    $maxBytes = 1024 * 1024; // 1 MB
+                    if ($approxBytes > $maxBytes) {
+                        return response()->json([
+                            'error' => 'Validation failed',
+                            'details' => ['image' => ['Image is too large. Maximum size is 1 MB.']]
+                        ], 422);
+                    }
+                }
             }
             
             if ($request->has('is_active')) {

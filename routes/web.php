@@ -29,16 +29,37 @@ Route::get('/debugbar-test', function () {
 Route::apiResource('salons', SalonController::class);
 
 
-// Authentication routes
+// Authentication routes (admin only)
 Route::group(['prefix' => 'auth'], function () {
-    Route::post('/register', [AuthController::class, 'register']);
     Route::post('/login', [AuthController::class, 'login']);
     Route::post('/logout', [AuthController::class, 'logout']);
-    Route::get('/user', [AuthController::class, 'user']);
+    Route::middleware('auth:sanctum')->group(function () {
+        Route::get('/user', [AuthController::class, 'user']);
+    });
 });
 
 
 Route::post('/upload-logo', [UploadController::class, 'uploadLogo']);
+// Fallback media route to serve files stored on the public disk when symlink is unreliable
+Route::get('/files/{path}', [UploadController::class, 'serve'])->where('path', '.*');
+Route::get('/files/logos/{filename}', [UploadController::class, 'serveLogo']);
+// Also auto-serve legacy /storage/* URLs through Laravel when the Apache symlink isn't available
+Route::get('/storage/{path}', [UploadController::class, 'serve'])->where('path', '.*');
+
+// Test route to verify routing works
+Route::get('/test-media', function() {
+    return response()->json(['message' => 'Media route is working', 'time' => now()]);
+});
+
+// Debug route to test path matching
+Route::get('/debug-media/{path}', function($path) {
+    return response()->json([
+        'path' => $path,
+        'full_path' => request()->fullUrl(),
+        'file_exists' => file_exists(storage_path('app/public/' . $path)),
+        'storage_exists' => \Storage::disk('public')->exists($path)
+    ]);
+})->where('path', '.*');
 // Service routes - Remove this line as it's already in api.php
 // Route::apiResource('services', ServiceController::class);
 

@@ -11,14 +11,39 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::table('contact_messages', function (Blueprint $table) {
-            // Drop the old columns that exist
-            $table->dropColumn(['service_type', 'appointment_date', 'appointment_time', 'special_requests']);
-            
-            // Add the new columns
-            $table->enum('urgency', ['low', 'medium', 'high'])->default('medium')->after('subject');
-            $table->enum('appointment_type', ['walk_in', 'scheduled', 'consultation', 'other'])->default('other')->after('urgency');
-        });
+        // Drop old columns only if they exist
+        if (Schema::hasColumn('contact_messages', 'service_type')) {
+            Schema::table('contact_messages', function (Blueprint $table) {
+                $table->dropColumn('service_type');
+            });
+        }
+        if (Schema::hasColumn('contact_messages', 'appointment_date')) {
+            Schema::table('contact_messages', function (Blueprint $table) {
+                $table->dropColumn('appointment_date');
+            });
+        }
+        if (Schema::hasColumn('contact_messages', 'appointment_time')) {
+            Schema::table('contact_messages', function (Blueprint $table) {
+                $table->dropColumn('appointment_time');
+            });
+        }
+        if (Schema::hasColumn('contact_messages', 'special_requests')) {
+            Schema::table('contact_messages', function (Blueprint $table) {
+                $table->dropColumn('special_requests');
+            });
+        }
+
+        // Add the new columns if missing
+        if (!Schema::hasColumn('contact_messages', 'urgency')) {
+            Schema::table('contact_messages', function (Blueprint $table) {
+                $table->enum('urgency', ['low', 'medium', 'high'])->default('medium')->after('subject');
+            });
+        }
+        if (!Schema::hasColumn('contact_messages', 'appointment_type')) {
+            Schema::table('contact_messages', function (Blueprint $table) {
+                $table->enum('appointment_type', ['walk_in', 'scheduled', 'consultation', 'other'])->default('other')->after('urgency');
+            });
+        }
     }
 
     /**

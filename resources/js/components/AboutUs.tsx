@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { api } from '../api/client';
 
 interface Barber {
   id: number;
@@ -55,17 +56,12 @@ const AboutUs = () => {
   const fetchBarbers = async () => {
     try {
       setLoading(true);
-      const response = await fetch('http://127.0.0.1:8000/api/admin/barbers', {
-        headers: { 'Accept': 'application/json' }
-      });
-      if (!response.ok) {
-        throw new Error('Failed to fetch barbers');
-      }
-      const data = await response.json();
-      // Filter only active barbers and sort by sort_order
-      const activeBarbers = data
-        .filter((barber: Barber) => barber.is_active)
-        .sort((a: Barber, b: Barber) => a.sort_order - b.sort_order);
+      const res = await api.get('/barbers');
+      const data = res.data;
+      const list: Barber[] = (Array.isArray(data) ? data : (Array.isArray(data?.data) ? data.data : [])) as Barber[];
+      const activeBarbers = list
+        .filter((barber) => barber.is_active)
+        .sort((a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0));
       setBarbers(activeBarbers);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'An error occurred');

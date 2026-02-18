@@ -1,17 +1,15 @@
 import React, { useState } from 'react';
+import { useAuth } from './AuthContext';
 
 const SignupModal = ({ isOpen, onClose, onSubmit, onShowLogin }) => {
+  const { signup } = useAuth();
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState('');
 
   if (!isOpen) return null;
-
-  function getCsrfToken() {
-    const meta = document.querySelector('meta[name="csrf-token"]');
-    return meta ? meta.getAttribute('content') || '' : '';
-  }
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -19,30 +17,13 @@ const SignupModal = ({ isOpen, onClose, onSubmit, onShowLogin }) => {
     setError('');
 
     try {
-      // Name + Email only signup
-      const response = await fetch('/auth/register', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Accept': 'application/json',
-          'X-CSRF-TOKEN': getCsrfToken(),
-        },
-        body: JSON.stringify({ name, email }),
-      });
-
-      const data = await response.json();
-
-      if (response.ok) {
-        // Registration successful
-        onSubmit({ name, email });
-        setName('');
-        setEmail('');
-      } else {
-        // Registration failed
-        setError(data.message || 'Registration failed. Please try again.');
-      }
+      await signup(name, email, password);
+      onSubmit && onSubmit({ name, email });
+      setName('');
+      setEmail('');
+      setPassword('');
     } catch (err) {
-      setError('Network error. Please try again.');
+      setError(err?.response?.data?.message || 'Registration failed. Please try again.');
     } finally {
       setIsLoading(false);
     }
@@ -59,13 +40,9 @@ const SignupModal = ({ isOpen, onClose, onSubmit, onShowLogin }) => {
           &times;
         </button>
         <h2 className="text-2xl font-bold mb-6 text-center text-[#8B4513]">Sign Up</h2>
-        
         {error && (
-          <div className="mb-4 p-3 bg-red-100 border border-red-400 text-red-700 rounded">
-            {error}
-          </div>
+          <div className="mb-4 p-3 bg-red-100 border border-red-400 text-red-700 rounded">{error}</div>
         )}
-
         <form onSubmit={handleSubmit} className="flex flex-col gap-4">
           <input
             type="text"
@@ -85,42 +62,30 @@ const SignupModal = ({ isOpen, onClose, onSubmit, onShowLogin }) => {
             required
             disabled={isLoading}
           />
+          <input
+            type="password"
+            placeholder="Password (min 8 chars)"
+            className="border border-gray-300 rounded px-4 py-2 focus:outline-none focus:ring-2 focus:ring-[#D4AF37]"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            required
+            minLength={8}
+            disabled={isLoading}
+          />
           <button
             type="submit"
             className="bg-[#D4AF37] text-[#2F2F2F] font-bold py-2 rounded hover:bg-[#B8860B] transition-all disabled:opacity-50 disabled:cursor-not-allowed"
             disabled={isLoading}
           >
-            {isLoading ? 'Creating Account...' : 'Sign Up with Email'}
+            {isLoading ? 'Creating Account...' : 'Create Account'}
           </button>
         </form>
-
-        <div className="mt-4 grid grid-cols-1 gap-2">
-          <button
-            type="button"
-            onClick={() => { window.location.href = '/auth/redirect/google'; }}
-            className="w-full border border-gray-300 rounded px-4 py-2 hover:bg-gray-50 flex items-center justify-center gap-2"
-          >
-            <img src="https://www.google.com/favicon.ico" alt="g" className="w-4 h-4" />
-            Continue with Google
-          </button>
-          <button
-            type="button"
-            onClick={() => { window.location.href = '/auth/redirect/facebook'; }}
-            className="w-full border border-gray-300 rounded px-4 py-2 hover:bg-gray-50 flex items-center justify-center gap-2"
-          >
-            <img src="https://www.facebook.com/favicon.ico" alt="f" className="w-4 h-4" />
-            Continue with Facebook
-          </button>
-        </div>
         <div className="mt-4 text-center text-sm">
           Already have an account?{' '}
           <button
             type="button"
             className="text-[#8B4513] font-semibold hover:underline focus:outline-none"
-            onClick={() => {
-              onClose && onClose();
-              onShowLogin && onShowLogin();
-            }}
+            onClick={() => { onClose && onClose(); onShowLogin && onShowLogin(); }}
           >
             Login
           </button>

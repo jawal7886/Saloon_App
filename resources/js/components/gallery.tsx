@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { api, apiOrigin } from '../api/client';
 
 interface PublicGalleryItem {
   id: number;
@@ -13,14 +14,14 @@ interface ApiGalleryResponse {
   data: PublicGalleryItem[];
 }
 
-const PublicGallery: React.FC = () => {
-  const [availableCategories, setAvailableCategories] = useState<string[]>([]);
-  const [activeFilter, setActiveFilter] = useState<string>('All');
-  const [items, setItems] = useState<PublicGalleryItem[]>([]);
-  const [allItems, setAllItems] = useState<PublicGalleryItem[]>([]);
-  const [isLoading, setIsLoading] = useState<boolean>(false);
-  const [loadError, setLoadError] = useState<string>('');
-  const [lightboxItem, setLightboxItem] = useState<PublicGalleryItem | null>(null);
+const PublicGallery = () => {
+  const [availableCategories, setAvailableCategories] = useState([] as string[]);
+  const [activeFilter, setActiveFilter] = useState('All');
+  const [items, setItems] = useState([] as PublicGalleryItem[]);
+  const [allItems, setAllItems] = useState([] as PublicGalleryItem[]);
+  const [isLoading, setIsLoading] = useState(false);
+  const [loadError, setLoadError] = useState('');
+  const [lightboxItem, setLightboxItem] = useState(null as PublicGalleryItem | null);
 
   const categoryChips = useMemo(() => {
     return ['All', ...availableCategories];
@@ -39,25 +40,20 @@ const PublicGallery: React.FC = () => {
     try {
       setIsLoading(true);
       setLoadError('');
-      let url = '/api/gallery/active';
-
-      const fetchAndParse = async (endpoint: string) => {
-        const res = await fetch(endpoint, { headers: { Accept: 'application/json' } });
-        const text = await res.text();
-        let parsed: any = null;
+      let ok = false; let body: any = null;
+      try {
+        const res1 = await api.get('/gallery/active');
+        ok = res1.status >= 200 && res1.status < 300;
+        body = res1.data;
+      } catch (_) {
+        ok = false;
+      }
+      if (!ok) {
         try {
-          parsed = text ? JSON.parse(text) : null;
-        } catch (e) {
-          throw new Error(`Non-JSON response (${res.status})`);
-        }
-        return { ok: res.ok, body: parsed } as { ok: boolean; body: any };
-      };
-
-      let { ok, body } = await fetchAndParse(url);
-
-      // Fallback if route not available or unexpected shape
-      if (!ok || (!Array.isArray(body) && !(body && Array.isArray(body.data)))) {
-        ({ ok, body } = await fetchAndParse('/api/gallery'));
+          const res2 = await api.get('/gallery');
+          ok = res2.status >= 200 && res2.status < 300;
+          body = res2.data;
+        } catch (_) { ok = false; }
       }
 
       let list: any[] = [];
@@ -95,8 +91,21 @@ const PublicGallery: React.FC = () => {
   };
 
   const resolvedSrc = (item: PublicGalleryItem): string => {
-    // Prefer backend accessor if present in future; default to /storage path
-    return `/storage/${item.image_path}`;
+    const path = item.image_path || '';
+    if (!path) return '';
+    // If already absolute (http...), leave it
+    if (/^https?:\/\//i.test(path)) return path;
+    
+    // For Laravel storage paths - images are stored in storage/app/public/gallery/
+    // but served from /storage/ (Laravel symlink)
+    const clean = path.replace(/^\/+/, '');
+    // If path doesn't start with storage/, we need to construct the full storage URL
+    if (clean.startsWith('storage/')) {
+      return `${apiOrigin || window.location.origin}/${clean}`;
+    }
+    // For gallery images stored in storage/app/public/gallery/
+    // Laravel serves them from /storage/gallery/filename (via symbolic link)
+    return `${apiOrigin || window.location.origin}/storage/${clean}`;
   };
 
   return (
