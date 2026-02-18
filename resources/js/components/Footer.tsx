@@ -8,72 +8,96 @@ interface FooterProps {
 
 const Footer = ({ onAdminClick }: FooterProps) => {
     return (
-        <footer className="bg-gradient-to-b from-[#8B4513] to-[#654321] border-t-4 border-[#D4AF37] shadow-[0_-8px_32px_0_rgba(212,175,55,0.15)] mt-auto text-[#FAFAFA] relative overflow-hidden">
-            {/* Decorative background pattern */}
-            <div className="absolute inset-0 opacity-5">
-                <div className="absolute top-0 left-0 w-32 h-32 bg-[#D4AF37] rounded-full blur-3xl transform -translate-x-16 -translate-y-16"></div>
-                <div className="absolute bottom-0 right-0 w-40 h-40 bg-[#D4AF37] rounded-full blur-3xl transform translate-x-20 translate-y-20"></div>
-                <div className="absolute top-1/2 left-1/3 w-24 h-24 bg-[#D4AF37] rounded-full blur-2xl opacity-30"></div>
+        <footer className="bg-gradient-to-br from-[#8B4513] via-[#A0522D] to-[#654321] border-t-4 border-[#D4AF37] shadow-[0_-12px_40px_0_rgba(212,175,55,0.2)] mt-auto text-[#FAFAFA] relative overflow-hidden">
+            {/* Enhanced decorative background pattern */}
+            <div className="absolute inset-0 opacity-10">
+                <div className="absolute top-0 left-0 w-40 h-40 bg-gradient-to-r from-[#D4AF37] to-[#B8860B] rounded-full blur-3xl transform -translate-x-20 -translate-y-20 animate-pulse"></div>
+                <div className="absolute bottom-0 right-0 w-48 h-48 bg-gradient-to-r from-[#B8860B] to-[#A0851A] rounded-full blur-3xl transform translate-x-24 translate-y-24 animate-pulse" style={{animationDelay: '1s'}}></div>
+                <div className="absolute top-1/2 left-1/3 w-32 h-32 bg-gradient-to-r from-[#D4AF37] to-[#B8860B] rounded-full blur-2xl opacity-40 animate-pulse" style={{animationDelay: '2s'}}></div>
+                <div className="absolute top-1/4 right-1/4 w-24 h-24 bg-gradient-to-r from-[#A0851A] to-[#D4AF37] rounded-full blur-2xl opacity-30 animate-pulse" style={{animationDelay: '0.5s'}}></div>
             </div>
-            <div className="relative z-10 max-w-7xl mx-auto py-6 px-4 sm:px-6 lg:px-8">
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 lg:gap-4">
-                    {/* Contact Info */}
-                    <div className="space-y-2">
-                        <h3 className="font-bold text-lg mb-2 flex items-center gap-2 text-[#D4AF37] border-b border-[#D4AF37]/30 pb-1">
-                            <svg className="w-6 h-6" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
-                                <path strokeLinecap="round" strokeLinejoin="round" d="M17.657 16.657L13.414 12.414a4 4 0 10-5.657 5.657l4.243 4.243a8 8 0 1011.314-11.314l-4.243 4.243z" />
-                            </svg> 
+            
+            {/* Subtle pattern overlay */}
+            <div className="absolute inset-0 opacity-30" style={{
+              backgroundImage: `url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23D4AF37' fill-opacity='0.05'%3E%3Ccircle cx='30' cy='30' r='1'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E")`
+            }}></div>
+            
+            <div className="relative z-10 max-w-7xl mx-auto py-12 px-4 sm:px-6 lg:px-8">
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8 lg:gap-6">
+                    {/* Enhanced Contact Info */}
+                    <div className="space-y-4">
+                        <h3 className="font-bold text-xl mb-4 flex items-center gap-3 text-[#D4AF37] border-b-2 border-[#D4AF37]/40 pb-2">
+                            <div className="w-8 h-8 bg-[#D4AF37]/20 rounded-lg flex items-center justify-center">
+                                <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
+                                    <path strokeLinecap="round" strokeLinejoin="round" d="M17.657 16.657L13.414 12.414a4 4 0 10-5.657 5.657l4.243 4.243a8 8 0 1011.314-11.314l-4.243 4.243z" />
+                                </svg>
+                            </div>
                             Visit Us
                         </h3>
-                        <div className="space-y-1">
-                            <p className="flex items-center group hover:text-[#D4AF37] transition-all duration-300 cursor-pointer">
-                                <svg className="w-5 h-5 mr-3 text-[#D4AF37] group-hover:scale-110 transition-transform" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
+                        <div className="space-y-3">
+                            <div className="flex items-start group hover:text-[#D4AF37] transition-all duration-300 cursor-pointer p-3 rounded-lg hover:bg-[#D4AF37]/10">
+                                <svg className="w-5 h-5 mr-3 text-[#D4AF37] group-hover:scale-110 transition-transform mt-0.5 flex-shrink-0" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
                                     <path strokeLinecap="round" strokeLinejoin="round" d="M17.657 16.657L13.414 12.414a4 4 0 10-5.657 5.657l4.243 4.243a8 8 0 1011.314-11.314l-4.243 4.243z" />
                                 </svg> 
-                                <span className="text-sm leading-relaxed">123 Main St, Downtown City</span>
-                            </p>
-                            <p className="flex items-center group">
-                                <svg className="w-5 h-5 mr-3 text-[#D4AF37] group-hover:scale-110 transition-transform" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
+                                <div>
+                                    <span className="text-sm leading-relaxed block">123 Main St, Downtown City</span>
+                                    <span className="text-xs text-[#D4AF37]/70">Prime location in the heart of downtown</span>
+                                </div>
+                            </div>
+                            <div className="flex items-center group p-3 rounded-lg hover:bg-[#D4AF37]/10 transition-all duration-300">
+                                <svg className="w-5 h-5 mr-3 text-[#D4AF37] group-hover:scale-110 transition-transform flex-shrink-0" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
                                     <path strokeLinecap="round" strokeLinejoin="round" d="M3 5a2 2 0 012-2h2.28a2 2 0 011.94 1.515l.3 1.2a2 2 0 01-.45 1.95l-.7.7a16.001 16.001 0 006.36 6.36l.7-.7a2 2 0 011.95-.45l1.2.3A2 2 0 0121 16.72V19a2 2 0 01-2 2h-1C9.163 21 3 14.837 3 7V5z" />
                                 </svg> 
-                                <a href="tel:+1234567890" className="text-sm hover:text-[#D4AF37] transition-all duration-300 hover:underline font-medium">(123) 456-7890</a>
-                            </p>
-                            <p className="flex items-center group">
-                                <svg className="w-5 h-5 mr-3 text-[#D4AF37] group-hover:scale-110 transition-transform" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
+                                <div>
+                                    <a href="tel:+1234567890" className="text-sm hover:text-[#D4AF37] transition-all duration-300 hover:underline font-medium block">(123) 456-7890</a>
+                                    <span className="text-xs text-[#D4AF37]/70">Call for appointments</span>
+                                </div>
+                            </div>
+                            <div className="flex items-center group p-3 rounded-lg hover:bg-[#D4AF37]/10 transition-all duration-300">
+                                <svg className="w-5 h-5 mr-3 text-[#D4AF37] group-hover:scale-110 transition-transform flex-shrink-0" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
                                     <path strokeLinecap="round" strokeLinejoin="round" d="M16 12a4 4 0 10-8 0 4 4 0 008 0zm0 0v1.5a2.5 2.5 0 005 0V12a9 9 0 10-9 9m4.5-1.206a8.959 8.959 0 01-4.5 1.207" />
                                 </svg> 
-                                <a href="mailto:info@barbershop.com" className="text-sm hover:text-[#D4AF37] transition-all duration-300 hover:underline font-medium">info@barbershop.com</a>
-                            </p>
+                                <div>
+                                    <a href="mailto:info@barbershop.com" className="text-sm hover:text-[#D4AF37] transition-all duration-300 hover:underline font-medium block">info@barbershop.com</a>
+                                    <span className="text-xs text-[#D4AF37]/70">Email us anytime</span>
+                                </div>
+                            </div>
                         </div>
                     </div>
-                    {/* Business Hours */}
-                    <div className="space-y-2">
-                        <h3 className="font-bold text-lg mb-2 flex items-center gap-2 text-[#D4AF37] border-b border-[#D4AF37]/30 pb-1">
-                            <svg className="w-6 h-6" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
-                                <circle cx="12" cy="12" r="10"/>
-                                <polyline points="12,6 12,12 16,14"/>
-                            </svg> 
+                    {/* Enhanced Business Hours */}
+                    <div className="space-y-4">
+                        <h3 className="font-bold text-xl mb-4 flex items-center gap-3 text-[#D4AF37] border-b-2 border-[#D4AF37]/40 pb-2">
+                            <div className="w-8 h-8 bg-[#D4AF37]/20 rounded-lg flex items-center justify-center">
+                                <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
+                                    <circle cx="12" cy="12" r="10"/>
+                                    <polyline points="12,6 12,12 16,14"/>
+                                </svg>
+                            </div>
                             Business Hours
                         </h3>
-                        <div className="bg-[#654321]/50 rounded-lg p-2 backdrop-blur-sm border border-[#D4AF37]/20">
-                            <table className="text-sm w-full">
-                                <tbody>
-                                    <tr className="flex justify-between py-1 border-b border-[#D4AF37]/10">
-                                        <td className="font-medium">Mon-Fri</td>
-                                        <td className="text-[#D4AF37] font-semibold">9:00am - 7:00pm</td>
-                                    </tr>
-                                    <tr className="flex justify-between py-1 border-b border-[#D4AF37]/10">
-                                        <td className="font-medium text-[#D4AF37]">Saturday</td>
-                                        <td className="text-[#D4AF37] font-bold">9:00am - 5:00pm</td>
-                                    </tr>
-                                    <tr className="flex justify-between py-1">
-                                        <td className="font-medium text-[#FAFAFA]/60">Sunday</td>
-                                        <td className="text-[#FAFAFA]/60">Closed</td>
-                                    </tr>
-                                </tbody>
-                            </table>
-                            <div className="mt-2 text-xs text-[#D4AF37] bg-[#D4AF37]/10 rounded px-2 py-0.5 text-center font-semibold animate-pulse">
-                                ✨ Walk-ins welcome! ✨
+                        <div className="bg-gradient-to-br from-[#654321]/60 to-[#8B4513]/40 rounded-xl p-4 backdrop-blur-sm border border-[#D4AF37]/30 shadow-lg">
+                            <div className="space-y-3">
+                                <div className="flex justify-between items-center py-2 px-3 bg-[#D4AF37]/10 rounded-lg">
+                                    <span className="font-semibold text-[#FAFAFA]">Mon-Fri</span>
+                                    <span className="text-[#D4AF37] font-bold">9:00am - 7:00pm</span>
+                                </div>
+                                <div className="flex justify-between items-center py-2 px-3 bg-[#D4AF37]/20 rounded-lg border border-[#D4AF37]/30">
+                                    <span className="font-semibold text-[#D4AF37]">Saturday</span>
+                                    <span className="text-[#D4AF37] font-bold">9:00am - 5:00pm</span>
+                                </div>
+                                <div className="flex justify-between items-center py-2 px-3 bg-gray-600/30 rounded-lg">
+                                    <span className="font-medium text-[#FAFAFA]/60">Sunday</span>
+                                    <span className="text-[#FAFAFA]/60">Closed</span>
+                                </div>
+                            </div>
+                            <div className="mt-2 text-xs text-[#D4AF37] bg-[#D4AF37]/10 rounded px-2 py-0.5 text-center font-semibold animate-pulse flex items-center justify-center gap-1">
+                                <svg className="w-3 h-3" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
+                                    <path strokeLinecap="round" strokeLinejoin="round" d="M11.049 2.927c.3-.921 1.603-.921 1.902 0l1.519 4.674a1 1 0 00.95.69h4.915c.969 0 1.371 1.24.588 1.81l-3.976 2.888a1 1 0 00-.363 1.118l1.518 4.674c.3.922-.755 1.688-1.538 1.118l-3.976-2.888a1 1 0 00-1.176 0l-3.976 2.888c-.783.57-1.838-.197-1.538-1.118l1.518-4.674a1 1 0 00-.363-1.118l-3.976-2.888c-.784-.57-.38-1.81.588-1.81h4.914a1 1 0 00.951-.69l1.519-4.674z" />
+                                </svg>
+                                Walk-ins welcome!
+                                <svg className="w-3 h-3" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
+                                    <path strokeLinecap="round" strokeLinejoin="round" d="M11.049 2.927c.3-.921 1.603-.921 1.902 0l1.519 4.674a1 1 0 00.95.69h4.915c.969 0 1.371 1.24.588 1.81l-3.976 2.888a1 1 0 00-.363 1.118l1.518 4.674c.3.922-.755 1.688-1.538 1.118l-3.976-2.888a1 1 0 00-1.176 0l-3.976 2.888c-.783.57-1.838-.197-1.538-1.118l1.518-4.674a1 1 0 00-.363-1.118l-3.976-2.888c-.784-.57-.38-1.81.588-1.81h4.914a1 1 0 00.951-.69l1.519-4.674z" />
+                                </svg>
                             </div>
                         </div>
                     </div>
@@ -132,8 +156,11 @@ const Footer = ({ onAdminClick }: FooterProps) => {
                                     onClick={() => { if (onAdminClick) onAdminClick(); window.location.href = '/admin'; }}
                                     className="flex items-center text-sm hover:text-[#D4AF37] transition-all duration-300 hover:translate-x-2 hover:font-medium w-full text-left bg-[#D4AF37]/10 px-2 py-1 "
                                 >
-                                    <span className="w-2 h-2 bg-[#D4AF37] rounded-full mr-3 group-hover:scale-125 transition-transform"></span>
-                                    🔧 Admin Dashboard
+                                    <svg className="w-4 h-4 mr-3 text-[#D4AF37] group-hover:scale-110 transition-transform" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
+                                        <path strokeLinecap="round" strokeLinejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+                                        <path strokeLinecap="round" strokeLinejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                                    </svg>
+                                    Admin Dashboard
                                 </button>
                             </li>
                         </ul>

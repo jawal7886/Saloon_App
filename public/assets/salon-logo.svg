@@ -1,0 +1,37 @@
+<svg width="60" height="60" viewBox="0 0 60 60" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <!-- Background circle -->
+  <circle cx="30" cy="30" r="30" fill="#D4AF37"/>
+  
+  <!-- Scissors icon -->
+  <g transform="translate(15, 15)">
+    <!-- Left scissor blade -->
+    <path d="M8 4 L20 16 L16 20 L4 8 Z" fill="white" stroke="white" stroke-width="0.5"/>
+    <!-- Right scissor blade -->
+    <path d="M20 4 L8 16 L12 20 L24 8 Z" fill="white" stroke="white" stroke-width="0.5"/>
+    <!-- Scissor handle left -->
+    <ellipse cx="6" cy="6" rx="3" ry="8" fill="white"/>
+    <!-- Scissor handle right -->
+    <ellipse cx="22" cy="6" rx="3" ry="8" fill="white"/>
+    <!-- Scissor pivot -->
+    <circle cx="14" cy="12" r="2" fill="#D4AF37"/>
+  </g>
+  
+  <!-- Hair styling lines -->
+  <g transform="translate(10, 40)" opacity="0.8">
+    <path d="M5 0 Q10 5 15 0" stroke="white" stroke-width="1.5" fill="none"/>
+    <path d="M8 2 Q13 7 18 2" stroke="white" stroke-width="1.5" fill="none"/>
+    <path d="M11 4 Q16 9 21 4" stroke="white" stroke-width="1.5" fill="none"/>
+  </g>
+</svg>
+
+
+
+
+
+
+
+
+
+
+
+

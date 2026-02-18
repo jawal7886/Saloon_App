@@ -189,6 +189,30 @@ const Contact = () => {
 
   const displayContactInfo = contactInfo || defaultContactInfo;
 
+  // Derived UI helpers for a cleaner phone input UX
+  const getDigits = (value: string) => (value || '').replace(/\D/g, '');
+  const formatLocalPhone = (cc: string, local: string) => {
+    const digits = getDigits(local);
+    if (!digits) return '';
+    if (cc === '+92') {
+      // Expect 10 digits without leading 0: 3-3-4 grouping
+      const p1 = digits.slice(0, 3);
+      const p2 = digits.slice(3, 6);
+      const p3 = digits.slice(6, 10);
+      return [p1, p2, p3].filter(Boolean).join(' ');
+    }
+    // Generic grouping: 3-3-4 as digits grow
+    const p1 = digits.slice(0, 3);
+    const p2 = digits.slice(3, 6);
+    const p3 = digits.slice(6, 10);
+    const rest = digits.slice(10);
+    return [p1, p2, p3, rest].filter(Boolean).join(' ');
+  };
+
+  const phoneHasError = Boolean(fieldErrors.phone);
+  const phoneInputBase = "w-full border-2 rounded-xl px-4 py-3 focus:outline-none transition-all duration-300 text-[#2F2F2F] placeholder-gray-400";
+  const phoneInputClass = `${phoneInputBase} ${phoneHasError ? 'border-red-400 focus:border-red-500 focus:ring-4 focus:ring-red-200' : 'border-gray-200 focus:border-[#D4AF37] focus:ring-4 focus:ring-[#D4AF37]/20'}`;
+
   return (
     <section id="contact" className="relative bg-white py-20 px-4 overflow-hidden font-sans">
       <div className="max-w-7xl mx-auto">
@@ -421,9 +445,18 @@ const Contact = () => {
                               setFieldErrors((p: any) => ({ ...p, phone: '' }));
                             }}
                             onBlur={() => setFieldErrors((p: any) => ({ ...p, phone: validatePhone(form.countryCode, form.phone) }))}
-                            className="w-full border-2 border-gray-200 rounded-xl px-4 py-3 focus:outline-none focus:border-[#D4AF37] focus:ring-4 focus:ring-[#D4AF37]/20 transition-all duration-300 text-[#2F2F2F] placeholder-gray-400"
-                            placeholder="Enter your phone number"
+                            className={phoneInputClass}
+                            inputMode="numeric"
+                            autoComplete="tel"
+                            placeholder={form.countryCode === '+92' ? '3XX XXX XXXX' : 'Enter your phone number'}
+                            aria-invalid={phoneHasError}
                           />
+                          {!fieldErrors.phone && form.phone && (
+                            <p className="text-gray-500 text-xs mt-1">
+                              Full number: <span className="font-medium">{form.countryCode}{getDigits(form.phone)}</span>
+                              <span className="ml-2 text-gray-400">({formatLocalPhone(form.countryCode, form.phone)})</span>
+                            </p>
+                          )}
                           {fieldErrors.phone && (<p className="text-red-600 text-xs mt-1">{fieldErrors.phone}</p>)}
                         </div>
                       </div>

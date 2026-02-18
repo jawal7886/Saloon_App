@@ -28,10 +28,20 @@ const CountryCodeSelect = ({
   useEffect(() => {
     const fetchCountries = async () => {
       try {
-        const response = await fetch('https://restcountries.com/v3.1/all');
+        const response = await fetch('https://restcountries.com/v3.1/all?fields=name,cca2,idd,flag');
+        
+        if (!response.ok) {
+          throw new Error(`HTTP error! status: ${response.status}`);
+        }
+        
         const data = await response.json();
         
-        const formattedCountries: Country[] = (data as any[])
+        // Check if data is an array before processing
+        if (!Array.isArray(data)) {
+          throw new Error('API response is not an array');
+        }
+        
+        const formattedCountries: Country[] = data
           .filter((country: any) => country.idd?.root && country.idd?.suffixes)
           .map((country: any) => ({
             name: country.name.common,

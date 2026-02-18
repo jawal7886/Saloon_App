@@ -1003,7 +1003,9 @@ const Admin = ({ onBack }: AdminProps) => {
                                                             Price ($) <span className="text-red-500">*</span>
                                                         </label>
                                                         <input
-                                                            type="number"
+                                                            type="text"
+                                                            inputMode="decimal"
+                                                            pattern="^\\d*(\\.\\d{0,2})?$"
                                                             step="0.01"
                                                             min="0"
                                                             value={serviceFormData.price}

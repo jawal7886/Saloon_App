@@ -25,8 +25,13 @@ use App\Http\Controllers\Api\CustomerController;
 |
 */
 
-Route::middleware('auth:sanctum')->get('/user', function (Request $request) {
-    return $request->user();
+// Auth endpoints (admin only)
+Route::prefix('auth')->group(function () {
+    Route::post('/login', [\App\Http\Controllers\Api\AuthController::class, 'login']);
+    Route::post('/logout', [\App\Http\Controllers\Api\AuthController::class, 'logout']);
+    Route::middleware('auth:sanctum')->group(function () {
+        Route::get('/user', [\App\Http\Controllers\Api\AuthController::class, 'user']);
+    });
 });
 
 // Service API routes (no auth required for admin panel)
@@ -62,23 +67,21 @@ Route::put('/aboutus/{id}', [AboutUsController::class, 'updateById']);
 // Offers API routes
 Route::apiResource('offers', OfferController::class);
 
-// Gallery API routes
-Route::apiResource('gallery', \App\Http\Controllers\GalleryController::class);
-Route::get('/gallery/category/{category}', [\App\Http\Controllers\GalleryController::class, 'getByCategory']);
-Route::get('/gallery/test', [\App\Http\Controllers\GalleryController::class, 'test']);
-
-// Additional Gallery APIs
+// Gallery API routes - Order matters! Specific routes first, then resource routes
 Route::get('/gallery/active', [\App\Http\Controllers\GalleryController::class, 'getActive']);
 Route::get('/gallery/categories', [\App\Http\Controllers\GalleryController::class, 'getCategories']);
+Route::get('/gallery/category/{category}', [\App\Http\Controllers\GalleryController::class, 'getByCategory']);
+Route::get('/gallery/test', [\App\Http\Controllers\GalleryController::class, 'test']);
 Route::post('/gallery/bulk-upload', [\App\Http\Controllers\GalleryController::class, 'bulkUpload']);
 Route::put('/gallery/{id}/toggle-status', [\App\Http\Controllers\GalleryController::class, 'toggleStatus']);
 Route::put('/gallery/reorder', [\App\Http\Controllers\GalleryController::class, 'reorder']);
+Route::apiResource('gallery', \App\Http\Controllers\GalleryController::class);
 
 // Categories API routes
 Route::apiResource('categories', CategoryController::class);
 
-// Admin Barber Management API Routes
-Route::prefix('admin')->group(function () {
+// Admin Barber Management API Routes (protected)
+Route::middleware('auth:sanctum')->prefix('admin')->group(function () {
     Route::get('/barbers', [\App\Http\Controllers\BarberController::class, 'index']);
     Route::post('/barbers', [\App\Http\Controllers\BarberController::class, 'store']);
     Route::get('/barbers/{barber}', [\App\Http\Controllers\BarberController::class, 'show']);

@@ -203,7 +203,7 @@ const OffersAdmin = () => {
   return (
     <div className="bg-white rounded-xl shadow-lg p-6 border border-gray-200 max-w-4xl mx-auto mt-8">
       <div className="flex justify-between items-center mb-6">
-        <h2 className="text-2xl font-bold">Offers Management</h2>
+        <h2 className="text-2xl font-bold">Offers </h2>
         <button
           className="bg-[#D4AF37] hover:bg-[#B8941F] text-white px-6 py-2 rounded-lg font-semibold transition-colors duration-200"
           onClick={() => { setShowForm(true); resetForm(); }}
@@ -276,10 +276,12 @@ const OffersAdmin = () => {
             <div>
               <label className="block text-sm font-medium mb-2">Original Price ($)</label>
               <input
-                type="number"
+                type="text"
+                inputMode="decimal"
+                pattern="^[0-9]+(\\.[0-9]{1,2})?$"
                 step="0.01"
                 value={originalPrice}
-                onChange={e => setOriginalPrice(e.target.value)}
+                onChange={e => setOriginalPrice(e.target.value.trim())}
                 onBlur={calculateDiscountPercentage}
                 className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#D4AF37] focus:border-[#D4AF37]"
                 placeholder="0.00"
@@ -289,10 +291,12 @@ const OffersAdmin = () => {
             <div>
               <label className="block text-sm font-medium mb-2">Discounted Price ($)</label>
               <input
-                type="number"
+                type="text"
+                inputMode="decimal"
+                pattern="^[0-9]+(\\.[0-9]{1,2})?$"
                 step="0.01"
                 value={discountedPrice}
-                onChange={e => setDiscountedPrice(e.target.value)}
+                onChange={e => setDiscountedPrice(e.target.value.trim())}
                 onBlur={calculateDiscountPercentage}
                 className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#D4AF37] focus:border-[#D4AF37]"
                 placeholder="0.00"
@@ -302,10 +306,12 @@ const OffersAdmin = () => {
             <div>
               <label className="block text-sm font-medium mb-2">Discount Percentage (%)</label>
               <input
-                type="number"
+                type="text"
+                inputMode="decimal"
+                pattern="^[0-9]+(\\.[0-9]{1,2})?$"
                 step="0.01"
                 value={discountPercentage}
-                onChange={e => setDiscountPercentage(e.target.value)}
+                onChange={e => setDiscountPercentage(e.target.value.trim())}
                 className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#D4AF37] focus:border-[#D4AF37]"
                 placeholder="0"
                 required
@@ -318,8 +324,15 @@ const OffersAdmin = () => {
               <label className="block text-sm font-medium mb-2">Sort Order</label>
               <input
                 type="number"
+                inputMode="numeric"
+                min={0}
+                step={1}
                 value={sortOrder}
-                onChange={e => setSortOrder(parseInt(e.target.value))}
+                onChange={e => {
+                  const v = e.target.value;
+                  const n = v === '' ? 0 : Math.max(0, parseInt(v, 10) || 0);
+                  setSortOrder(n);
+                }}
                 className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#D4AF37] focus:border-[#D4AF37]"
                 placeholder="1"
                 required

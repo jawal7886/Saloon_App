@@ -99,11 +99,11 @@ const StoreInfo = ({
                 throw new Error(text || 'Upload failed');
             }
             const json = await resp.json();
-            const url = json?.url as string;
+            const url = (json?.absolute || json?.url) as string; // prefer absolute from backend
             if (!url) throw new Error('Invalid upload response');
 
-            // Preview and save URL (not base64) to avoid oversized DB column writes
-            setLogoPreview(url);
+            // Always show local preview immediately and keep it (do not rely on server availability for preview)
+            try { setLogoPreview(URL.createObjectURL(file)); } catch (_) {}
             handleInputChange('logo', url);
         } catch (error: any) {
             console.error('Error uploading logo:', error);
@@ -138,9 +138,31 @@ const StoreInfo = ({
     };
 
     // Get the logo source (prefer preview, then stored value)
+    const toAbsolute = (relativeOrAbsolute: string) => {
+        try { return new URL(relativeOrAbsolute, window.location.href).toString(); } catch (_) { return relativeOrAbsolute; }
+    };
+    const remapStorageToMedia = (path: string) => {
+        if (!path) return path;
+        // Convert any /storage/logos/filename to /serve-image.php?filename=filename
+        if (path.includes('/storage/logos/')) {
+            const filename = path.split('/').pop();
+            return `/serve-image.php?filename=${encodeURIComponent(filename)}`;
+        }
+        // Convert any /files/logos/filename to /serve-image.php?filename=filename  
+        if (path.includes('/files/logos/')) {
+            const filename = path.split('/').pop();
+            return `/serve-image.php?filename=${encodeURIComponent(filename)}`;
+        }
+        return path; // already converted or other
+    };
     const getLogoSrc = () => {
         if (logoPreview) return logoPreview;
-        if (salonDetails.logo) return salonDetails.logo;
+        if (salonDetails.logo) {
+            const converted = remapStorageToMedia(salonDetails.logo);
+            console.log('Original logo:', salonDetails.logo);
+            console.log('Converted logo:', converted);
+            return toAbsolute(converted);
+        }
         return null;
     };
 
@@ -514,12 +536,13 @@ const StoreInfo = ({
                         </div>
                         <div>
                             <label className="block text-sm font-medium text-gray-700 mb-2">Primary Phone</label>
-                            <div className="flex gap-2">
+                            <div className="flex gap-2 items-start">
                                 <CountrySelect value={countryCode1} onChange={(code)=>{ 
                                     const local = getLocalFromFull(salonDetails.phone1, code);
                                     setCountryCode1(code); 
                                     handlePhone1Change(local); 
                                 }} />
+                                <div className="flex-1 min-w-0">
                             <input
                                 type="tel"
                                     inputMode="numeric"
@@ -530,20 +553,23 @@ const StoreInfo = ({
                                         const onlyDigits = (e.target.value || '').replace(/\D/g, '');
                                         handlePhone1Change(onlyDigits);
                                     }}
-                                className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#D4AF37] focus:border-[#D4AF37] transition-colors"
+                                        className="w-full h-[46px] px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#D4AF37] focus:border-[#D4AF37] transition-colors"
                                 placeholder="Enter primary phone number"
+                                        aria-invalid={Boolean(errors.phone1)}
                             />
-                                {errors.phone1 && <span className="text-red-600 text-xs self-center">{errors.phone1}</span>}
+                                    {errors.phone1 && <p className="text-red-600 text-xs mt-1">{errors.phone1}</p>}
+                                </div>
                             </div>
                         </div>
                         <div>
                             <label className="block text-sm font-medium text-gray-700 mb-2">Secondary Phone</label>
-                            <div className="flex gap-2">
+                            <div className="flex gap-2 items-start">
                                 <CountrySelect value={countryCode2} onChange={(code)=>{ 
                                     const local = getLocalFromFull(salonDetails.phone2, code);
                                     setCountryCode2(code); 
                                     handlePhone2Change(local); 
                                 }} />
+                                <div className="flex-1 min-w-0">
                             <input
                                 type="tel"
                                     inputMode="numeric"
@@ -554,10 +580,12 @@ const StoreInfo = ({
                                         const onlyDigits = (e.target.value || '').replace(/\D/g, '');
                                         handlePhone2Change(onlyDigits);
                                     }}
-                                className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#D4AF37] focus:border-[#D4AF37] transition-colors"
+                                        className="w-full h-[46px] px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#D4AF37] focus:border-[#D4AF37] transition-colors"
                                 placeholder="Enter secondary phone number"
+                                        aria-invalid={Boolean(errors.phone2)}
                             />
-                                {errors.phone2 && <span className="text-red-600 text-xs self-center">{errors.phone2}</span>}
+                                    {errors.phone2 && <p className="text-red-600 text-xs mt-1">{errors.phone2}</p>}
+                                </div>
                             </div>
                         </div>
                         <div>
@@ -636,40 +664,30 @@ const StoreInfo = ({
                                     )}
                                 </div>
                                 
-                                {/* Logo Preview */}
-                                <div className="mt-4">
-                                    <span className="block text-sm font-medium text-gray-700 mb-2">Logo Preview:</span>
-                                    <div className="border-2 border-dashed border-gray-300 rounded-lg p-4 bg-gray-50">
-                                        {getLogoSrc() ? (
-                                            <div className="flex items-center justify-center">
-                                                <img 
-                                                    src={getLogoSrc()} 
-                                                    alt="Logo Preview" 
-                                                    className="max-h-32 max-w-full object-contain rounded"
-                                                    onError={(e) => {
-                                                        const target = e.target as HTMLImageElement;
-                                                        target.style.display = 'none';
-                                                        target.nextElementSibling?.classList.remove('hidden');
-                                                    }}
-                                                />
-                                                <div className="hidden text-gray-500 text-sm">
-                                                    <svg className="w-12 h-12 mx-auto mb-2" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
-                                                        <path strokeLinecap="round" strokeLinejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
-                                                    </svg>
-                                                    <p>Image preview not available</p>
-                                                </div>
-                                            </div>
-                                        ) : (
-                                            <div className="text-center text-gray-500">
-                                                <svg className="w-12 h-12 mx-auto mb-2" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
-                                                    <path strokeLinecap="round" strokeLinejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
-                                                </svg>
-                                                <p className="text-sm">No logo selected</p>
-                                                <p className="text-xs text-gray-400 mt-1">Upload an image to see preview</p>
-                                            </div>
-                                        )}
+                                {/* Logo Preview - match background image style */}
+                                {getLogoSrc() && (
+                                    <div className="mt-3">
+                                        <img 
+                                            src={getLogoSrc() || ''} 
+                                            alt="Logo" 
+                                            className="max-h-40 rounded object-contain"
+                                            onError={(e) => { 
+                                                const target = e.currentTarget as HTMLImageElement;
+                                                target.style.display = 'none';
+                                                // Show fallback message when server image fails
+                                                const fallback = target.nextElementSibling as HTMLElement;
+                                                if (fallback) fallback.classList.remove('hidden');
+                                            }}
+                                        />
+                                        <div className="hidden text-gray-500 text-sm text-center py-4">
+                                            <svg className="w-8 h-8 mx-auto mb-2" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
+                                                <path strokeLinecap="round" strokeLinejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                                            </svg>
+                                            <p>Logo preview not available</p>
+                                            <p className="text-xs text-gray-400 mt-1">Upload and save to see preview</p>
+                                        </div>
                                     </div>
-                                </div>
+                                )}
                             </div>
                         </div>
                     </div>

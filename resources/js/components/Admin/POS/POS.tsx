@@ -975,22 +975,22 @@ const POS: React.FC<POSProps> = ({ onBack }) => {
     };
 
     return (
-        <div className="flex h-screen bg-white w-full overflow-hidden">
+        <div className="flex flex-col lg:flex-row h-screen bg-white w-full overflow-hidden">
             {/* Top Header Bar */}
-            <div className="absolute top-0 left-0 right-0 h-16 bg-white border-b border-gray-200 flex items-center justify-between px-8 z-20 shadow-sm">
-                <div className="flex items-center gap-8">
+            <div className="absolute top-0 left-0 right-0 h-12 sm:h-16 bg-white border-b border-gray-200 flex items-center justify-between px-2 sm:px-4 lg:px-8 z-20 shadow-sm">
+                <div className="flex items-center gap-2 sm:gap-4 lg:gap-8">
                     <button
                         onClick={onBack}
-                        className="text-gray-500 hover:text-orange-500 transition-colors p-2 rounded-lg hover:bg-gray-50"
+                        className="text-gray-500 hover:text-orange-500 transition-colors p-1 sm:p-2 rounded-lg hover:bg-gray-50"
                     >
-                        <svg className="w-6 h-6" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
+                        <svg className="w-4 h-4 sm:w-6 sm:h-6" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
                             <path strokeLinecap="round" strokeLinejoin="round" d="M10 19l-7-7m0 0l7-7m-7 7h18" />
                         </svg>
                     </button>
-                    <span className="text-gray-800 font-bold text-2xl">{t('saloonPos')}</span>
+                    <span className="text-gray-800 font-bold text-lg sm:text-xl lg:text-2xl truncate">{t('saloonPos')}</span>
                 </div>
-                <div className="flex items-center gap-8">
-                    <nav className="flex items-center gap-8 text-sm font-medium text-gray-600">
+                <div className="flex items-center gap-2 sm:gap-4 lg:gap-8">
+                    <nav className="hidden lg:flex items-center gap-4 xl:gap-8 text-sm font-medium text-gray-600">
                         <button 
                             onClick={() => handleTabChange('welcome')}
                             className={`hover:text-orange-500 cursor-pointer transition-colors ${
@@ -1048,32 +1048,40 @@ const POS: React.FC<POSProps> = ({ onBack }) => {
                             {t('more')}
                         </button>
                     </nav>
-                    <div className="flex items-center gap-6">
-                        <span className="text-sm text-gray-700 font-medium">Jane Doe</span>
-                        <div className="flex items-center gap-3">
-                            <button className="p-2 text-gray-500 hover:text-orange-500 hover:bg-gray-50 rounded-lg transition-colors">
-                                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    
+                    {/* Mobile Navigation Button */}
+                    <button className="lg:hidden p-2 text-gray-500 hover:text-orange-500 hover:bg-gray-50 rounded-lg transition-colors">
+                        <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" d="M4 6h16M4 12h16M4 18h16" />
+                        </svg>
+                    </button>
+                    
+                    <div className="flex items-center gap-2 sm:gap-4 lg:gap-6">
+                        <span className="hidden sm:inline text-xs sm:text-sm text-gray-700 font-medium">Jane Doe</span>
+                        <div className="flex items-center gap-1 sm:gap-2 lg:gap-3">
+                            <button className="p-1 sm:p-2 text-gray-500 hover:text-orange-500 hover:bg-gray-50 rounded-lg transition-colors">
+                                <svg className="w-4 h-4 sm:w-5 sm:h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
                                 </svg>
                             </button>
-                            <button className="p-2 text-gray-500 hover:text-orange-500 hover:bg-gray-50 rounded-lg transition-colors">
-                                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <button className="hidden sm:block p-1 sm:p-2 text-gray-500 hover:text-orange-500 hover:bg-gray-50 rounded-lg transition-colors">
+                                <svg className="w-4 h-4 sm:w-5 sm:h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 17h5l-5 5v-5zM4.83 2.83l4.244 4.244M20 12h-5M4.83 17.17l4.244-4.244M20 12v5M4.83 6.83l4.244 4.244" />
                                 </svg>
                             </button>
-                            <button className="p-2 text-gray-500 hover:text-orange-500 hover:bg-gray-50 rounded-lg transition-colors">
-                                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <button className="hidden sm:block p-1 sm:p-2 text-gray-500 hover:text-orange-500 hover:bg-gray-50 rounded-lg transition-colors">
+                                <svg className="w-4 h-4 sm:w-5 sm:h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
                                 </svg>
                             </button>
-                            <button className="p-2 text-gray-500 hover:text-orange-500 hover:bg-gray-50 rounded-lg transition-colors">
-                                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <button className="hidden sm:block p-1 sm:p-2 text-gray-500 hover:text-orange-500 hover:bg-gray-50 rounded-lg transition-colors">
+                                <svg className="w-4 h-4 sm:w-5 sm:h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 12a9 9 0 01-9 9m9-9a9 9 0 00-9-9m9 9H3m9 9v-9m0-9v9" />
                                 </svg>
                             </button>
                             <button 
                                 onClick={() => setShowLanguageModal(true)}
-                                className="text-sm font-semibold text-gray-700 bg-gray-100 hover:bg-gray-200 px-3 py-1 rounded-full transition-colors cursor-pointer"
+                                className="text-xs sm:text-sm font-semibold text-gray-700 bg-gray-100 hover:bg-gray-200 px-2 sm:px-3 py-1 rounded-full transition-colors cursor-pointer"
                             >
                                 {currentLanguage}
                             </button>
@@ -1083,88 +1091,88 @@ const POS: React.FC<POSProps> = ({ onBack }) => {
             </div>
 
             {/* Transaction Flow Indicator */}
-            <div className="absolute top-16 left-0 right-0 h-14 bg-gray-100 border-b-2 border-gray-300 flex items-center px-8">
-                <div className="flex items-center gap-8">
+            <div className="absolute top-12 sm:top-16 left-0 right-0 h-10 sm:h-14 bg-gray-100 border-b-2 border-gray-300 flex items-center px-2 sm:px-4 lg:px-8 overflow-x-auto">
+                <div className="flex items-center gap-2 sm:gap-4 lg:gap-8 min-w-max">
                     <button 
                         onClick={() => setActiveStep(1)}
-                        className={`flex items-center gap-3 px-4 py-2 rounded-lg transition-all duration-200 cursor-pointer ${
+                        className={`flex items-center gap-1 sm:gap-2 lg:gap-3 px-2 sm:px-3 lg:px-4 py-1 sm:py-2 rounded-lg transition-all duration-200 cursor-pointer ${
                             activeStep === 1 
                                 ? 'bg-white border-2 border-orange-500 shadow-md' 
                                 : 'bg-gray-200 border-2 border-gray-300 hover:bg-gray-300 hover:border-gray-400'
                         }`}
                     >
-                        <div className={`w-8 h-8 ${activeStep === 1 ? 'bg-orange-500 text-white' : 'bg-gray-400 text-gray-600'} rounded-full flex items-center justify-center text-sm font-bold shadow-sm transition-colors`}>1</div>
-                        <span className={`${activeStep === 1 ? 'text-orange-600 font-semibold' : 'text-gray-600'} text-base transition-colors`}>Prepare Cart</span>
+                        <div className={`w-6 h-6 sm:w-7 sm:h-7 lg:w-8 lg:h-8 ${activeStep === 1 ? 'bg-orange-500 text-white' : 'bg-gray-400 text-gray-600'} rounded-full flex items-center justify-center text-xs sm:text-sm font-bold shadow-sm transition-colors`}>1</div>
+                        <span className={`${activeStep === 1 ? 'text-orange-600 font-semibold' : 'text-gray-600'} text-xs sm:text-sm lg:text-base transition-colors hidden sm:inline`}>Prepare Cart</span>
                     </button>
                     <button 
                         onClick={() => setActiveStep(2)}
-                        className={`flex items-center gap-3 px-4 py-2 rounded-lg transition-all duration-200 cursor-pointer ${
+                        className={`flex items-center gap-1 sm:gap-2 lg:gap-3 px-2 sm:px-3 lg:px-4 py-1 sm:py-2 rounded-lg transition-all duration-200 cursor-pointer ${
                             activeStep === 2 
                                 ? 'bg-white border-2 border-orange-500 shadow-md' 
                                 : 'bg-gray-200 border-2 border-gray-300 hover:bg-gray-300 hover:border-gray-400'
                         }`}
                     >
-                        <div className={`w-8 h-8 ${activeStep === 2 ? 'bg-orange-500 text-white' : 'bg-gray-400 text-gray-600'} rounded-full flex items-center justify-center text-sm font-bold shadow-sm transition-colors`}>2</div>
-                        <span className={`${activeStep === 2 ? 'text-orange-600 font-semibold' : 'text-gray-600'} text-base transition-colors`}>Hardware station</span>
+                        <div className={`w-6 h-6 sm:w-7 sm:h-7 lg:w-8 lg:h-8 ${activeStep === 2 ? 'bg-orange-500 text-white' : 'bg-gray-400 text-gray-600'} rounded-full flex items-center justify-center text-xs sm:text-sm font-bold shadow-sm transition-colors`}>2</div>
+                        <span className={`${activeStep === 2 ? 'text-orange-600 font-semibold' : 'text-gray-600'} text-xs sm:text-sm lg:text-base transition-colors hidden sm:inline`}>Hardware</span>
                     </button>
                     <button 
                         onClick={() => setActiveStep(3)}
-                        className={`flex items-center gap-3 px-4 py-2 rounded-lg transition-all duration-200 cursor-pointer ${
+                        className={`flex items-center gap-1 sm:gap-2 lg:gap-3 px-2 sm:px-3 lg:px-4 py-1 sm:py-2 rounded-lg transition-all duration-200 cursor-pointer ${
                             activeStep === 3 
                                 ? 'bg-white border-2 border-orange-500 shadow-md' 
                                 : 'bg-gray-200 border-2 border-gray-300 hover:bg-gray-300 hover:border-gray-400'
                         }`}
                     >
-                        <div className={`w-8 h-8 ${activeStep === 3 ? 'bg-orange-500 text-white' : 'bg-gray-400 text-gray-600'} rounded-full flex items-center justify-center text-sm font-bold shadow-sm transition-colors`}>3</div>
-                        <span className={`${activeStep === 3 ? 'text-orange-600 font-semibold' : 'text-gray-600'} text-base transition-colors`}>Payment</span>
+                        <div className={`w-6 h-6 sm:w-7 sm:h-7 lg:w-8 lg:h-8 ${activeStep === 3 ? 'bg-orange-500 text-white' : 'bg-gray-400 text-gray-600'} rounded-full flex items-center justify-center text-xs sm:text-sm font-bold shadow-sm transition-colors`}>3</div>
+                        <span className={`${activeStep === 3 ? 'text-orange-600 font-semibold' : 'text-gray-600'} text-xs sm:text-sm lg:text-base transition-colors hidden sm:inline`}>Payment</span>
                     </button>
                     <button 
                         onClick={() => setActiveStep(4)}
-                        className={`flex items-center gap-3 px-4 py-2 rounded-lg transition-all duration-200 cursor-pointer ${
+                        className={`flex items-center gap-1 sm:gap-2 lg:gap-3 px-2 sm:px-3 lg:px-4 py-1 sm:py-2 rounded-lg transition-all duration-200 cursor-pointer ${
                             activeStep === 4 
                                 ? 'bg-white border-2 border-orange-500 shadow-md' 
                                 : 'bg-gray-200 border-2 border-gray-300 hover:bg-gray-300 hover:border-gray-400'
                         }`}
                     >
-                        <div className={`w-8 h-8 ${activeStep === 4 ? 'bg-orange-500 text-white' : 'bg-gray-400 text-gray-600'} rounded-full flex items-center justify-center text-sm font-bold shadow-sm transition-colors`}>4</div>
-                        <span className={`${activeStep === 4 ? 'text-orange-600 font-semibold' : 'text-gray-600'} text-base transition-colors`}>Receipt</span>
+                        <div className={`w-6 h-6 sm:w-7 sm:h-7 lg:w-8 lg:h-8 ${activeStep === 4 ? 'bg-orange-500 text-white' : 'bg-gray-400 text-gray-600'} rounded-full flex items-center justify-center text-xs sm:text-sm font-bold shadow-sm transition-colors`}>4</div>
+                        <span className={`${activeStep === 4 ? 'text-orange-600 font-semibold' : 'text-gray-600'} text-xs sm:text-sm lg:text-base transition-colors hidden sm:inline`}>Receipt</span>
                     </button>
                 </div>
             </div>
 
             {/* Main Content Area */}
-            <div className="flex h-full pt-28">
+            <div className="flex flex-col lg:flex-row h-full pt-20 sm:pt-24 lg:pt-28">
                 {activeStep === 1 && (
                     <>
                         {/* Left Panel - Cart and Customer */}
-                        <div className="w-1/3 flex flex-col h-full border-r-2 border-gray-300">
+                        <div className="w-full lg:w-1/3 flex flex-col h-full border-r-0 lg:border-r-2 border-gray-300">
                     {/* Add Customer Section */}
-                    <div className="p-4 border-b-2 border-gray-300">
-                        <div className="flex items-center gap-3 p-3 bg-gray-50 rounded-lg border-2 border-gray-200 shadow-sm">
-                            <svg className="w-6 h-6 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <div className="p-2 sm:p-4 border-b-2 border-gray-300">
+                        <div className="flex items-center gap-2 sm:gap-3 p-2 sm:p-3 bg-gray-50 rounded-lg border-2 border-gray-200 shadow-sm">
+                            <svg className="w-4 h-4 sm:w-6 sm:h-6 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
                             </svg>
-                            <span className="text-gray-700 font-medium">Add customer</span>
+                            <span className="text-gray-700 font-medium text-sm sm:text-base">Add customer</span>
                         </div>
                     </div>
 
                     {/* Cart Section */}
-                    <div className="flex-1 p-4">
-                        <h3 className="text-lg font-bold text-gray-800 mb-4 border-b-2 border-gray-300 pb-2">{t('cart')}</h3>
+                    <div className="flex-1 p-2 sm:p-4">
+                        <h3 className="text-base sm:text-lg font-bold text-gray-800 mb-2 sm:mb-4 border-b-2 border-gray-300 pb-1 sm:pb-2">{t('cart')}</h3>
                         
                         {/* Cart Table Header */}
-                        <div className="grid grid-cols-12 gap-2 mb-3 text-sm font-medium text-gray-600 border-b-2 border-gray-300 pb-2">
+                        <div className="grid grid-cols-12 gap-1 sm:gap-2 mb-2 sm:mb-3 text-xs sm:text-sm font-medium text-gray-600 border-b-2 border-gray-300 pb-1 sm:pb-2">
                             <div className="col-span-2">{t('qty')}</div>
                             <div className="col-span-8">{t('position')}</div>
                             <div className="col-span-2 text-right">Total ({getCurrentCurrency().code})</div>
                         </div>
 
                         {/* Cart Items */}
-                        <div className="space-y-2 mb-4">
+                        <div className="space-y-1 sm:space-y-2 mb-2 sm:mb-4">
                             {cart.map((item, index) => (
-                                <div key={index} className="grid grid-cols-12 gap-2 items-center py-2 border-b-2 border-gray-200 hover:bg-gray-50 rounded-lg px-1 transition-colors shadow-sm">
-                                    <div className="col-span-2 text-sm font-medium">{item.qty}</div>
-                                    <div className="col-span-8 text-sm text-gray-700">{item.name}</div>
+                                <div key={index} className="grid grid-cols-12 gap-1 sm:gap-2 items-center py-1 sm:py-2 border-b-2 border-gray-200 hover:bg-gray-50 rounded-lg px-1 transition-colors shadow-sm">
+                                    <div className="col-span-2 text-xs sm:text-sm font-medium">{item.qty}</div>
+                                    <div className="col-span-8 text-xs sm:text-sm text-gray-700 truncate">{item.name}</div>
                                                                          <div className="col-span-2 text-right">
                                          <div className="flex items-center justify-between">
                                              <span className="text-sm font-medium">{formatCurrency(item.lineTotal)}</span>
@@ -1213,50 +1221,50 @@ const POS: React.FC<POSProps> = ({ onBack }) => {
                 </div>
 
                 {/* Middle Panel - Select Articles */}
-                <div className="w-1/3 flex flex-col h-full border-r-2 border-gray-300">
-                    <div className="p-4">
-                        <h3 className="text-lg font-bold text-gray-800 mb-4 border-b-2 border-gray-300 pb-2">{t('selectArticles')}</h3>
+                <div className="w-full lg:w-1/3 flex flex-col h-full border-r-0 lg:border-r-2 border-gray-300">
+                    <div className="p-2 sm:p-4">
+                        <h3 className="text-base sm:text-lg font-bold text-gray-800 mb-2 sm:mb-4 border-b-2 border-gray-300 pb-1 sm:pb-2">{t('selectArticles')}</h3>
                         
                         {/* Search Bar */}
-                        <div className="flex gap-2 mb-4">
+                        <div className="flex gap-1 sm:gap-2 mb-2 sm:mb-4">
                             <input
                                 type="text"
                                 placeholder={t('searchOrScanArticle')}
                                 value={searchTerm}
                                 onChange={(e) => setSearchTerm(e.target.value)}
-                                className="flex-1 px-3 py-2 border-2 border-gray-300 rounded text-sm focus:ring-2 focus:ring-orange-500 focus:border-orange-500 transition-colors shadow-sm"
+                                className="flex-1 px-2 sm:px-3 py-1 sm:py-2 border-2 border-gray-300 rounded text-xs sm:text-sm focus:ring-2 focus:ring-orange-500 focus:border-orange-500 transition-colors shadow-sm"
                             />
-                            <button className="px-3 py-2 bg-gray-100 hover:bg-gray-200 text-gray-600 rounded transition-colors border-2 border-gray-200">
-                                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <button className="px-2 sm:px-3 py-1 sm:py-2 bg-gray-100 hover:bg-gray-200 text-gray-600 rounded transition-colors border-2 border-gray-200">
+                                <svg className="w-4 h-4 sm:w-5 sm:h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V6a1 1 0 00-1-1H5a1 1 0 00-1 1v1a1 1 0 001 1zm12 0h2a1 1 0 001-1V6a1 1 0 00-1-1h-2a1 1 0 00-1 1v1a1 1 0 001 1zM5 20h2a1 1 0 001-1v-1a1 1 0 00-1-1H5a1 1 0 00-1 1v1a1 1 0 001 1z" />
                                 </svg>
                             </button>
                         </div>
 
                         {/* Articles Table Header */}
-                        <div className="grid grid-cols-12 gap-2 mb-3 text-sm font-medium text-gray-600 border-b-2 border-gray-300 pb-2">
+                        <div className="grid grid-cols-12 gap-1 sm:gap-2 mb-2 sm:mb-3 text-xs sm:text-sm font-medium text-gray-600 border-b-2 border-gray-300 pb-1 sm:pb-2">
                             <div className="col-span-6">{t('articleId')}</div>
                             <div className="col-span-4">{t('position')}</div>
                             <div className="col-span-2 text-right">Total ({getCurrentCurrency().code})</div>
                         </div>
 
                         {/* Articles List */}
-                        <div className="space-y-2 border-2 border-gray-200 rounded-lg p-2">
+                        <div className="space-y-1 sm:space-y-2 border-2 border-gray-200 rounded-lg p-1 sm:p-2">
                             {filteredItems.length > 0 ? (
                                 filteredItems.map((item) => (
                                     <div 
                                         key={`${item.type}-${item.id}`} 
-                                        className="grid grid-cols-12 gap-2 items-center py-3 border-b-2 border-gray-200 hover:bg-gradient-to-r hover:from-orange-50 hover:to-orange-100 cursor-pointer rounded-lg px-2 transition-all duration-300 ease-in-out hover:scale-[1.02] hover:shadow-lg hover:shadow-orange-200 hover:border-orange-300 group" 
+                                        className="grid grid-cols-12 gap-1 sm:gap-2 items-center py-2 sm:py-3 border-b-2 border-gray-200 hover:bg-gradient-to-r hover:from-orange-50 hover:to-orange-100 cursor-pointer rounded-lg px-1 sm:px-2 transition-all duration-300 ease-in-out hover:scale-[1.02] hover:shadow-lg hover:shadow-orange-200 hover:border-orange-300 group" 
                                         onClick={() => addToCart(item)}
                                     >
-                                        <div className="col-span-6 text-sm text-gray-700 group-hover:text-gray-900 group-hover:font-medium transition-all duration-300">{item.id}</div>
-                                        <div className="col-span-4 text-sm text-gray-700 group-hover:text-gray-900 group-hover:font-medium transition-all duration-300">{item.name}</div>
-                                        <div className="col-span-2 text-right text-sm font-medium text-orange-600 group-hover:text-orange-700 group-hover:text-base transition-all duration-300">{formatCurrency(item.price)}</div>
+                                        <div className="col-span-6 text-xs sm:text-sm text-gray-700 group-hover:text-gray-900 group-hover:font-medium transition-all duration-300 truncate">{item.id}</div>
+                                        <div className="col-span-4 text-xs sm:text-sm text-gray-700 group-hover:text-gray-900 group-hover:font-medium transition-all duration-300 truncate">{item.name}</div>
+                                        <div className="col-span-2 text-right text-xs sm:text-sm font-medium text-orange-600 group-hover:text-orange-700 group-hover:text-base transition-all duration-300">{formatCurrency(item.price)}</div>
                                     </div>
                                 ))
                             ) : (
-                                <div className="text-center text-gray-500 py-8 border-2 border-dashed border-gray-300 rounded-lg">
-                                                                         <p className="text-sm">{t('noSearchResults')}</p>
+                                <div className="text-center text-gray-500 py-4 sm:py-8 border-2 border-dashed border-gray-300 rounded-lg">
+                                                                         <p className="text-xs sm:text-sm">{t('noSearchResults')}</p>
                                 </div>
                             )}
                         </div>
@@ -1264,10 +1272,10 @@ const POS: React.FC<POSProps> = ({ onBack }) => {
                 </div>
 
                 {/* Right Panel - Action Buttons */}
-                <div className="w-1/3 flex flex-col h-full">
+                <div className="w-full lg:w-1/3 flex flex-col h-full">
                     <div className="p-4">
                                                  {/* Action Buttons Grid */}
-                         <div className="grid grid-cols-3 gap-3 mb-6 border-2 border-gray-300 rounded-xl p-4 shadow-lg">
+                         <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 sm:gap-3 mb-4 sm:mb-6 border-2 border-gray-300 rounded-xl p-2 sm:p-4 shadow-lg">
                              <button 
                                  onClick={() => {
                                      if (cart.length === 0) {
@@ -1277,13 +1285,13 @@ const POS: React.FC<POSProps> = ({ onBack }) => {
                                      setShowPaymentModal(true);
                                      playPOSBeep();
                                  }}
-                                 className={`p-4 rounded-lg font-medium text-sm transition-all duration-200 flex flex-col items-center justify-center h-20 ${
+                                 className={`p-2 sm:p-4 rounded-lg font-medium text-xs sm:text-sm transition-all duration-200 flex flex-col items-center justify-center h-16 sm:h-20 ${
                                      cart.length > 0 
                                          ? 'bg-orange-500 hover:bg-orange-600 text-white shadow-lg hover:shadow-xl transform hover:scale-105' 
                                          : 'bg-gray-100 text-gray-400 cursor-not-allowed'
                                  }`}
                              >
-                                 <svg className="w-6 h-6 mb-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                 <svg className="w-4 h-4 sm:w-6 sm:h-6 mb-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
                                  </svg>
                                                                    <span className="text-xs">{t('billPayment')}</span>
@@ -1305,9 +1313,9 @@ const POS: React.FC<POSProps> = ({ onBack }) => {
                                          alert('No saved cart found');
                                      }
                                  }}
-                                 className="bg-gray-100 hover:bg-gray-200 text-gray-700 p-4 rounded-lg font-medium text-sm transition-all duration-200 flex flex-col items-center justify-center h-20 shadow-sm hover:shadow-md transform hover:scale-105 border border-gray-200"
+                                 className="bg-gray-100 hover:bg-gray-200 text-gray-700 p-2 sm:p-4 rounded-lg font-medium text-xs sm:text-sm transition-all duration-200 flex flex-col items-center justify-center h-16 sm:h-20 shadow-sm hover:shadow-md transform hover:scale-105 border border-gray-200"
                              >
-                                 <svg className="w-6 h-6 mb-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                 <svg className="w-4 h-4 sm:w-6 sm:h-6 mb-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2H5a2 2 0 00-2-2z" />
                                  </svg>
                                                                    <span className="text-xs">{t('loadCart')}</span>
@@ -1323,9 +1331,9 @@ const POS: React.FC<POSProps> = ({ onBack }) => {
                                      alert('Return/Exchange functionality - This would open a returns management interface');
                                      playPOSBeep();
                                  }}
-                                 className="bg-gray-100 hover:bg-gray-200 text-gray-700 p-4 rounded-lg font-medium text-sm transition-all duration-200 flex flex-col items-center justify-center h-20 shadow-sm hover:shadow-md transform hover:scale-105 border border-gray-200"
+                                 className="bg-gray-100 hover:bg-gray-200 text-gray-700 p-2 sm:p-4 rounded-lg font-medium text-xs sm:text-sm transition-all duration-200 flex flex-col items-center justify-center h-16 sm:h-20 shadow-sm hover:shadow-md transform hover:scale-105 border border-gray-200"
                              >
-                                 <svg className="w-6 h-6 mb-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                 <svg className="w-4 h-4 sm:w-6 sm:h-6 mb-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
                                  </svg>
                                                                    <span className="text-xs">{t('returnExchange')}</span>
@@ -1347,7 +1355,7 @@ const POS: React.FC<POSProps> = ({ onBack }) => {
                                          : 'bg-gray-50 text-gray-400 cursor-not-allowed border border-gray-100'
                                  }`}
                              >
-                                 <svg className="w-6 h-6 mb-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                 <svg className="w-4 h-4 sm:w-6 sm:h-6 mb-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4" />
                                  </svg>
                                                                    <span className="text-xs">{t('saveCart')}</span>
@@ -1381,7 +1389,7 @@ const POS: React.FC<POSProps> = ({ onBack }) => {
                                          : 'bg-gray-50 text-gray-400 cursor-not-allowed border border-gray-100'
                                  }`}
                              >
-                                 <svg className="w-6 h-6 mb-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                 <svg className="w-4 h-4 sm:w-6 sm:h-6 mb-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z" />
                                  </svg>
                                                                    <span className="text-xs">{t('discount')}</span>
@@ -1400,7 +1408,7 @@ const POS: React.FC<POSProps> = ({ onBack }) => {
                                          }
                                      }
                                  }}
-                                 className="bg-gray-100 hover:bg-gray-200 text-gray-700 p-4 rounded-lg font-medium text-sm transition-all duration-200 flex flex-col items-center justify-center h-20 shadow-sm hover:shadow-md transform hover:scale-105 border border-gray-200"
+                                 className="bg-gray-100 hover:bg-gray-200 text-gray-700 p-2 sm:p-4 rounded-lg font-medium text-xs sm:text-sm transition-all duration-200 flex flex-col items-center justify-center h-16 sm:h-20 shadow-sm hover:shadow-md transform hover:scale-105 border border-gray-200"
                              >
                                  <span className="text-lg font-bold mb-1 text-gray-700">CO</span>
                                                                    <span className="text-xs">{t('createOffer')}</span>
@@ -1418,9 +1426,9 @@ const POS: React.FC<POSProps> = ({ onBack }) => {
                                          }
                                      }
                                  }}
-                                 className="bg-gray-100 hover:bg-gray-200 text-gray-700 p-4 rounded-lg font-medium text-sm transition-all duration-200 flex flex-col items-center justify-center h-20 shadow-sm hover:shadow-md transform hover:scale-105 border border-gray-200"
+                                 className="bg-gray-100 hover:bg-gray-200 text-gray-700 p-2 sm:p-4 rounded-lg font-medium text-xs sm:text-sm transition-all duration-200 flex flex-col items-center justify-center h-16 sm:h-20 shadow-sm hover:shadow-md transform hover:scale-105 border border-gray-200"
                              >
-                                 <svg className="w-6 h-6 mb-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                 <svg className="w-4 h-4 sm:w-6 sm:h-6 mb-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1" />
                                  </svg>
                                                                    <span className="text-xs">{t('prepaidItems')}</span>
@@ -1444,7 +1452,7 @@ const POS: React.FC<POSProps> = ({ onBack }) => {
                                          : 'bg-gray-50 text-gray-400 cursor-not-allowed border border-gray-100'
                                  }`}
                              >
-                                 <svg className="w-6 h-6 mb-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                 <svg className="w-4 h-4 sm:w-6 sm:h-6 mb-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
                                  </svg>
                                                                    <span className="text-xs">{t('clearableServices')}</span>
@@ -1493,41 +1501,41 @@ const POS: React.FC<POSProps> = ({ onBack }) => {
 
                 {/* Step 2: Hardware Station */}
                 {activeStep === 2 && (
-                    <div className="w-full flex flex-col h-full p-8">
-                        <div className="bg-white rounded-lg border-2 border-gray-300 p-6 shadow-lg">
-                            <h2 className="text-2xl font-bold text-gray-800 mb-6 text-center">Hardware Station</h2>
-                            <div className="grid grid-cols-2 gap-6">
-                                <div className="bg-gray-50 p-4 rounded-lg border-2 border-gray-200">
-                                    <h3 className="text-lg font-semibold text-gray-700 mb-3">Connected Devices</h3>
+                    <div className="w-full flex flex-col h-full p-2 sm:p-4 lg:p-8">
+                        <div className="bg-white rounded-lg border-2 border-gray-300 p-3 sm:p-4 lg:p-6 shadow-lg">
+                            <h2 className="text-lg sm:text-xl lg:text-2xl font-bold text-gray-800 mb-4 sm:mb-6 text-center">Hardware Station</h2>
+                            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6">
+                                <div className="bg-gray-50 p-3 sm:p-4 rounded-lg border-2 border-gray-200">
+                                    <h3 className="text-base sm:text-lg font-semibold text-gray-700 mb-2 sm:mb-3">Connected Devices</h3>
                                     <div className="space-y-2">
-                                        <div className="flex items-center justify-between p-2 bg-green-100 rounded">
-                                            <span className="text-sm font-medium">Barcode Scanner</span>
-                                            <span className="text-green-600 text-xs">✓ Connected</span>
+                                        <div className="flex items-center justify-between p-2 sm:p-3 bg-green-100 rounded">
+                                            <span className="text-xs sm:text-sm font-medium truncate">Barcode Scanner</span>
+                                            <span className="text-green-600 text-xs sm:text-sm whitespace-nowrap ml-2">✓ Connected</span>
                                         </div>
-                                        <div className="flex items-center justify-between p-2 bg-green-100 rounded">
-                                            <span className="text-sm font-medium">Receipt Printer</span>
-                                            <span className="text-green-600 text-xs">✓ Connected</span>
+                                        <div className="flex items-center justify-between p-2 sm:p-3 bg-green-100 rounded">
+                                            <span className="text-xs sm:text-sm font-medium truncate">Receipt Printer</span>
+                                            <span className="text-green-600 text-xs sm:text-sm whitespace-nowrap ml-2">✓ Connected</span>
                                         </div>
-                                        <div className="flex items-center justify-between p-2 bg-green-100 rounded">
-                                            <span className="text-sm font-medium">Cash Drawer</span>
-                                            <span className="text-green-600 text-xs">✓ Connected</span>
+                                        <div className="flex items-center justify-between p-2 sm:p-3 bg-green-100 rounded">
+                                            <span className="text-xs sm:text-sm font-medium truncate">Cash Drawer</span>
+                                            <span className="text-green-600 text-xs sm:text-sm whitespace-nowrap ml-2">✓ Connected</span>
                                         </div>
                                     </div>
                                 </div>
-                                <div className="bg-gray-50 p-4 rounded-lg border-2 border-gray-200">
-                                    <h3 className="text-lg font-semibold text-gray-700 mb-3">System Status</h3>
+                                <div className="bg-gray-50 p-3 sm:p-4 rounded-lg border-2 border-gray-200">
+                                    <h3 className="text-base sm:text-lg font-semibold text-gray-700 mb-2 sm:mb-3">System Status</h3>
                                     <div className="space-y-2">
-                                        <div className="flex items-center justify-between p-2 bg-blue-100 rounded">
-                                            <span className="text-sm font-medium">Network</span>
-                                            <span className="text-blue-600 text-xs">✓ Online</span>
+                                        <div className="flex items-center justify-between p-2 sm:p-3 bg-blue-100 rounded">
+                                            <span className="text-xs sm:text-sm font-medium truncate">Network</span>
+                                            <span className="text-blue-600 text-xs sm:text-sm whitespace-nowrap ml-2">✓ Online</span>
                                         </div>
-                                        <div className="flex items-center justify-between p-2 bg-blue-100 rounded">
-                                            <span className="text-sm font-medium">Database</span>
-                                            <span className="text-blue-600 text-xs">✓ Connected</span>
+                                        <div className="flex items-center justify-between p-2 sm:p-3 bg-blue-100 rounded">
+                                            <span className="text-xs sm:text-sm font-medium truncate">Database</span>
+                                            <span className="text-blue-600 text-xs sm:text-sm whitespace-nowrap ml-2">✓ Connected</span>
                                         </div>
-                                        <div className="flex items-center justify-between p-2 bg-blue-100 rounded">
-                                            <span className="text-sm font-medium">Backup</span>
-                                            <span className="text-blue-600 text-xs">✓ Active</span>
+                                        <div className="flex items-center justify-between p-2 sm:p-3 bg-blue-100 rounded">
+                                            <span className="text-xs sm:text-sm font-medium truncate">Backup</span>
+                                            <span className="text-blue-600 text-xs sm:text-sm whitespace-nowrap ml-2">✓ Active</span>
                                         </div>
                                     </div>
                                 </div>
@@ -1538,33 +1546,33 @@ const POS: React.FC<POSProps> = ({ onBack }) => {
 
                 {/* Step 3: Payment/Sales */}
                 {activeStep === 3 && (
-                    <div className="w-full flex flex-col h-full p-8">
-                        <div className="bg-white rounded-lg border-2 border-gray-300 p-6 shadow-lg">
-                            <h2 className="text-2xl font-bold text-gray-800 mb-6 text-center">Sales & Payment History</h2>
+                    <div className="w-full flex flex-col h-full p-2 sm:p-4 lg:p-8">
+                        <div className="bg-white rounded-lg border-2 border-gray-300 p-3 sm:p-4 lg:p-6 shadow-lg">
+                            <h2 className="text-lg sm:text-xl lg:text-2xl font-bold text-gray-800 mb-4 sm:mb-6 text-center">Sales & Payment History</h2>
                             <div className="overflow-x-auto">
-                                <table className="w-full border-collapse border-2 border-gray-300">
+                                <table className="w-full border-collapse border-2 border-gray-300 min-w-[600px]">
                                     <thead>
                                         <tr className="bg-gray-100">
-                                            <th className="border-2 border-gray-300 p-3 text-left font-semibold">Invoice #</th>
-                                            <th className="border-2 border-gray-300 p-3 text-left font-semibold">Customer</th>
-                                            <th className="border-2 border-gray-300 p-3 text-left font-semibold">Items</th>
-                                            <th className="border-2 border-gray-300 p-3 text-left font-semibold">Total</th>
-                                            <th className="border-2 border-gray-300 p-3 text-left font-semibold">Payment Method</th>
-                                            <th className="border-2 border-gray-300 p-3 text-left font-semibold">Status</th>
-                                            <th className="border-2 border-gray-300 p-3 text-left font-semibold">Date</th>
+                                            <th className="border-2 border-gray-300 p-2 sm:p-3 text-left font-semibold text-xs sm:text-sm">Invoice #</th>
+                                            <th className="border-2 border-gray-300 p-2 sm:p-3 text-left font-semibold text-xs sm:text-sm">Customer</th>
+                                            <th className="border-2 border-gray-300 p-2 sm:p-3 text-left font-semibold text-xs sm:text-sm">Items</th>
+                                            <th className="border-2 border-gray-300 p-2 sm:p-3 text-left font-semibold text-xs sm:text-sm">Total</th>
+                                            <th className="border-2 border-gray-300 p-2 sm:p-3 text-left font-semibold text-xs sm:text-sm">Payment Method</th>
+                                            <th className="border-2 border-gray-300 p-2 sm:p-3 text-left font-semibold text-xs sm:text-sm">Status</th>
+                                            <th className="border-2 border-gray-300 p-2 sm:p-3 text-left font-semibold text-xs sm:text-sm">Date</th>
                                         </tr>
                                     </thead>
                                     <tbody>
                                         {salesHistory.length > 0 ? (
                                             salesHistory.map((sale, index) => (
                                                 <tr key={index} className="hover:bg-gray-50 transition-colors">
-                                                    <td className="border-2 border-gray-300 p-3 text-sm">{sale.invoice_no || `INV-${sale.id}`}</td>
-                                                    <td className="border-2 border-gray-300 p-3 text-sm">{sale.customer_name || 'Walk-in'}</td>
-                                                    <td className="border-2 border-gray-300 p-3 text-sm">{sale.items_count || sale.items?.length || 0}</td>
-                                                    <td className="border-2 border-gray-300 p-3 text-sm font-medium">€{sale.grand_total || sale.total || 0}</td>
-                                                    <td className="border-2 border-gray-300 p-3 text-sm capitalize">{sale.payment_method || 'Cash'}</td>
-                                                    <td className="border-2 border-gray-300 p-3 text-sm">
-                                                        <span className={`px-2 py-1 rounded-full text-xs font-medium ${
+                                                    <td className="border-2 border-gray-300 p-2 sm:p-3 text-xs sm:text-sm">{sale.invoice_no || `INV-${sale.id}`}</td>
+                                                    <td className="border-2 border-gray-300 p-2 sm:p-3 text-xs sm:text-sm truncate">{sale.customer_name || 'Walk-in'}</td>
+                                                    <td className="border-2 border-gray-300 p-2 sm:p-3 text-xs sm:text-sm">{sale.items_count || sale.items?.length || 0}</td>
+                                                    <td className="border-2 border-gray-300 p-2 sm:p-3 text-xs sm:text-sm font-medium">€{sale.grand_total || sale.total || 0}</td>
+                                                    <td className="border-2 border-gray-300 p-2 sm:p-3 text-xs sm:text-sm capitalize">{sale.payment_method || 'Cash'}</td>
+                                                    <td className="border-2 border-gray-300 p-2 sm:p-3 text-xs sm:text-sm">
+                                                        <span className={`px-1 sm:px-2 py-1 rounded-full text-xs font-medium ${
                                                             sale.payment_status === 'paid' ? 'bg-green-100 text-green-800' :
                                                             sale.payment_status === 'partial' ? 'bg-yellow-100 text-yellow-800' :
                                                             'bg-red-100 text-red-800'
@@ -1572,12 +1580,12 @@ const POS: React.FC<POSProps> = ({ onBack }) => {
                                                             {sale.payment_status || 'Paid'}
                                                         </span>
                                                     </td>
-                                                    <td className="border-2 border-gray-300 p-3 text-sm">{new Date(sale.created_at || Date.now()).toLocaleDateString()}</td>
+                                                    <td className="border-2 border-gray-300 p-2 sm:p-3 text-xs sm:text-sm">{new Date(sale.created_at || Date.now()).toLocaleDateString()}</td>
                                                 </tr>
                                             ))
                                         ) : (
                                             <tr>
-                                                <td colSpan={7} className="border-2 border-gray-300 p-8 text-center text-gray-500">
+                                                <td colSpan={7} className="border-2 border-gray-300 p-4 sm:p-8 text-center text-gray-500 text-sm">
                                                     No sales history available
                                                 </td>
                                             </tr>
@@ -1591,21 +1599,21 @@ const POS: React.FC<POSProps> = ({ onBack }) => {
 
                 {/* Step 4: Receipts */}
                 {activeStep === 4 && (
-                    <div className="w-full flex flex-col h-full p-8">
-                        <div className="bg-white rounded-lg border-2 border-gray-300 p-6 shadow-lg">
-                            <h2 className="text-2xl font-bold text-gray-800 mb-6 text-center">Receipts & Invoices</h2>
-                            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                    <div className="w-full flex flex-col h-full p-2 sm:p-4 lg:p-8">
+                        <div className="bg-white rounded-lg border-2 border-gray-300 p-3 sm:p-4 lg:p-6 shadow-lg">
+                            <h2 className="text-lg sm:text-xl lg:text-2xl font-bold text-gray-800 mb-4 sm:mb-6 text-center">Receipts & Invoices</h2>
+                            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4 lg:gap-6">
                                 {salesHistory.length > 0 ? (
                                     salesHistory.map((sale, index) => (
-                                        <div key={index} className="bg-gray-50 border-2 border-gray-200 rounded-lg p-4 hover:shadow-lg transition-shadow cursor-pointer">
-                                            <div className="flex justify-between items-start mb-3">
-                                                <h3 className="font-semibold text-gray-800">Invoice #{sale.invoice_no || `INV-${sale.id}`}</h3>
-                                                <span className="text-xs text-gray-500">{new Date(sale.created_at || Date.now()).toLocaleDateString()}</span>
+                                        <div key={index} className="bg-gray-50 border-2 border-gray-200 rounded-lg p-3 sm:p-4 hover:shadow-lg transition-shadow cursor-pointer">
+                                            <div className="flex justify-between items-start mb-2 sm:mb-3">
+                                                <h3 className="font-semibold text-gray-800 text-sm sm:text-base truncate">Invoice #{sale.invoice_no || `INV-${sale.id}`}</h3>
+                                                <span className="text-xs text-gray-500 ml-2">{new Date(sale.created_at || Date.now()).toLocaleDateString()}</span>
                                             </div>
-                                            <div className="space-y-2 text-sm">
+                                            <div className="space-y-1 sm:space-y-2 text-xs sm:text-sm">
                                                 <div className="flex justify-between">
                                                     <span className="text-gray-600">Customer:</span>
-                                                    <span className="font-medium">{sale.customer_name || 'Walk-in'}</span>
+                                                    <span className="font-medium truncate">{sale.customer_name || 'Walk-in'}</span>
                                                 </div>
                                                 <div className="flex justify-between">
                                                     <span className="text-gray-600">Items:</span>
@@ -1613,11 +1621,11 @@ const POS: React.FC<POSProps> = ({ onBack }) => {
                                                 </div>
                                                 <div className="flex justify-between">
                                                     <span className="text-gray-600">Total:</span>
-                                                    <span className="font-bold text-lg text-orange-600">€{sale.grand_total || sale.total || 0}</span>
+                                                    <span className="font-bold text-sm sm:text-lg text-orange-600">€{sale.grand_total || sale.total || 0}</span>
                                                 </div>
                                                 <div className="flex justify-between">
                                                     <span className="text-gray-600">Status:</span>
-                                                    <span className={`px-2 py-1 rounded-full text-xs font-medium ${
+                                                    <span className={`px-1 sm:px-2 py-1 rounded-full text-xs font-medium ${
                                                         sale.payment_status === 'paid' ? 'bg-green-100 text-green-800' :
                                                         sale.payment_status === 'partial' ? 'bg-yellow-100 text-yellow-800' :
                                                         'bg-red-100 text-red-800'
@@ -1626,16 +1634,16 @@ const POS: React.FC<POSProps> = ({ onBack }) => {
                                                     </span>
                                                 </div>
                                             </div>
-                                            <div className="mt-4 flex gap-2">
+                                            <div className="mt-3 sm:mt-4 flex flex-col sm:flex-row gap-2">
                                                 <button 
                                                     onClick={() => viewReceipt(sale)}
-                                                    className="flex-1 bg-orange-500 hover:bg-orange-600 text-white py-2 px-3 rounded text-sm font-medium transition-colors"
+                                                    className="flex-1 bg-orange-500 hover:bg-orange-600 text-white py-1.5 sm:py-2 px-2 sm:px-3 rounded text-xs sm:text-sm font-medium transition-colors"
                                                 >
                                                     View Receipt
                                                 </button>
                                                 <button 
                                                     onClick={() => printReceipt(sale)}
-                                                    className="flex-1 bg-gray-500 hover:bg-gray-600 text-white py-2 px-3 rounded text-sm font-medium transition-colors"
+                                                    className="flex-1 bg-gray-500 hover:bg-gray-600 text-white py-1.5 sm:py-2 px-2 sm:px-3 rounded text-xs sm:text-sm font-medium transition-colors"
                                                 >
                                                     Print
                                                 </button>
@@ -1643,12 +1651,12 @@ const POS: React.FC<POSProps> = ({ onBack }) => {
                                         </div>
                                     ))
                                 ) : (
-                                    <div className="col-span-full text-center text-gray-500 py-12">
-                                        <svg className="w-16 h-16 mx-auto mb-4 text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <div className="col-span-full text-center text-gray-500 py-8 sm:py-12">
+                                        <svg className="w-12 h-12 sm:w-16 sm:h-16 mx-auto mb-3 sm:mb-4 text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
                                         </svg>
-                                        <p className="text-lg font-medium">No receipts available</p>
-                                        <p className="text-sm">Complete a sale to generate receipts</p>
+                                        <p className="text-base sm:text-lg font-medium">No receipts available</p>
+                                        <p className="text-xs sm:text-sm">Complete a sale to generate receipts</p>
                                     </div>
                                 )}
                             </div>
@@ -1659,7 +1667,7 @@ const POS: React.FC<POSProps> = ({ onBack }) => {
 
             {/* Bottom Navigation - Only show on Step 1 */}
             {activeStep === 1 && (
-                <div className="absolute bottom-0 left-0 right-0 h-20 bg-white border-t-2 border-gray-200 flex items-center justify-between px-8 shadow-lg">
+                <div className="absolute bottom-0 left-0 right-0 h-16 sm:h-20 bg-white border-t-2 border-gray-200 flex items-center justify-between px-4 sm:px-6 lg:px-8 shadow-lg">
                     {/* <button className="bg-orange-500 hover:bg-orange-600 text-white px-8 py-4 rounded-xl font-bold text-lg transition-all duration-200 flex items-center gap-3 shadow-lg hover:shadow-xl transform hover:scale-105">
                         <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 19l-7-7m0 0l7-7m-7 7h18" />
@@ -1672,10 +1680,11 @@ const POS: React.FC<POSProps> = ({ onBack }) => {
                             playPOSBeep();
                         }}
                         disabled={cart.length === 0}
-                        className="bg-orange-500 hover:bg-orange-600 text-white px-8 py-4 rounded-xl font-bold text-lg transition-all duration-200 flex items-center gap-3 shadow-lg hover:shadow-xl transform hover:scale-105 disabled:opacity-50 disabled:cursor-not-allowed disabled:transform-none"
+                        className="bg-orange-500 hover:bg-orange-600 text-white px-4 sm:px-6 lg:px-8 py-3 sm:py-4 rounded-xl font-bold text-sm sm:text-base lg:text-lg transition-all duration-200 flex items-center gap-2 sm:gap-3 shadow-lg hover:shadow-xl transform hover:scale-105 disabled:opacity-50 disabled:cursor-not-allowed disabled:transform-none"
                     >
-                        GO TO CHECKOUT
-                        <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <span className="hidden sm:inline">GO TO CHECKOUT</span>
+                        <span className="sm:hidden">CHECKOUT</span>
+                        <svg className="w-4 h-4 sm:w-5 sm:h-5 lg:w-6 lg:h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M14 5l7 7m0 0l-7 7m7-7H3" />
                         </svg>
                     </button>
@@ -1684,11 +1693,11 @@ const POS: React.FC<POSProps> = ({ onBack }) => {
 
             {/* Notification */}
             {cart.length > 0 && (
-                <div className="absolute bottom-20 right-6 bg-orange-500 text-white px-4 py-3 rounded-lg shadow-lg flex items-center gap-3">
-                    <span className="text-sm font-medium">
+                <div className="absolute bottom-16 sm:bottom-20 right-2 sm:right-4 lg:right-6 bg-orange-500 text-white px-3 sm:px-4 py-2 sm:py-3 rounded-lg shadow-lg flex items-center gap-2 sm:gap-3 max-w-xs sm:max-w-none">
+                    <span className="text-xs sm:text-sm font-medium truncate">
                         {cart[cart.length - 1]?.name} was added to your CART
                     </span>
-                    <button className="text-white hover:text-orange-100">
+                    <button className="text-white hover:text-orange-100 flex-shrink-0">
                         <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
                         </svg>
@@ -1698,27 +1707,27 @@ const POS: React.FC<POSProps> = ({ onBack }) => {
 
             {/* Customer Selection Modal */}
             {showCustomerModal && (
-                <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-                    <div className="bg-white rounded-lg p-6 w-96 max-h-[80vh] overflow-y-auto">
-                        <h3 className="text-lg font-bold mb-4">Select Customer</h3>
+                <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-2 sm:p-4">
+                    <div className="bg-white rounded-lg p-4 sm:p-6 w-full max-w-sm sm:max-w-md lg:w-96 max-h-[90vh] sm:max-h-[80vh] overflow-y-auto">
+                        <h3 className="text-base sm:text-lg font-bold mb-3 sm:mb-4">Select Customer</h3>
                         
-                        <div className="mb-4">
+                        <div className="mb-3 sm:mb-4">
                             <input
                                 type="text"
                                 placeholder="Search customers..."
                                 value={customerSearch}
                                 onChange={(e) => setCustomerSearch(e.target.value)}
-                                className="w-full px-3 py-2 border border-gray-300 rounded"
+                                className="w-full px-2 sm:px-3 py-1.5 sm:py-2 border border-gray-300 rounded text-sm"
                             />
                         </div>
 
-                        <div className="space-y-2 mb-4 max-h-60 overflow-y-auto">
+                        <div className="space-y-1 sm:space-y-2 mb-3 sm:mb-4 max-h-48 sm:max-h-60 overflow-y-auto">
                             <button
                                 onClick={() => {
                                     setSelectedCustomer(null);
                                     setShowCustomerModal(false);
                                 }}
-                                className="w-full text-left p-2 hover:bg-gray-100 rounded"
+                                className="w-full text-left p-2 sm:p-3 hover:bg-gray-100 rounded text-sm sm:text-base"
                             >
                                 <span className="font-semibold">Walk-in Customer</span>
                             </button>
@@ -1729,42 +1738,42 @@ const POS: React.FC<POSProps> = ({ onBack }) => {
                                         setSelectedCustomer(customer);
                                         setShowCustomerModal(false);
                                     }}
-                                    className="w-full text-left p-2 hover:bg-gray-100 rounded"
+                                    className="w-full text-left p-2 sm:p-3 hover:bg-gray-100 rounded text-sm sm:text-base"
                                 >
                                     <div className="font-semibold">{customer.name}</div>
-                                    {customer.phone && <div className="text-sm text-gray-600">{customer.phone}</div>}
+                                    {customer.phone && <div className="text-xs sm:text-sm text-gray-600">{customer.phone}</div>}
                                 </button>
                             ))}
                         </div>
 
-                        <div className="border-t pt-4">
-                            <h4 className="font-semibold mb-2">Add New Customer</h4>
+                        <div className="border-t pt-3 sm:pt-4">
+                            <h4 className="font-semibold mb-2 text-sm sm:text-base">Add New Customer</h4>
                             <div className="space-y-2">
                                 <input
                                     type="text"
                                     placeholder="Name"
                                     value={newCustomer.name}
                                     onChange={(e) => setNewCustomer({...newCustomer, name: e.target.value})}
-                                    className="w-full px-3 py-2 border border-gray-300 rounded"
+                                    className="w-full px-2 sm:px-3 py-1.5 sm:py-2 border border-gray-300 rounded text-sm"
                                 />
                                 <input
                                     type="text"
                                     placeholder="Phone (optional)"
                                     value={newCustomer.phone}
                                     onChange={(e) => setNewCustomer({...newCustomer, phone: e.target.value})}
-                                    className="w-full px-3 py-2 border border-gray-300 rounded"
+                                    className="w-full px-2 sm:px-3 py-1.5 sm:py-2 border border-gray-300 rounded text-sm"
                                 />
                                 <input
                                     type="email"
                                     placeholder="Email (optional)"
                                     value={newCustomer.email}
                                     onChange={(e) => setNewCustomer({...newCustomer, email: e.target.value})}
-                                    className="w-full px-3 py-2 border border-gray-300 rounded"
+                                    className="w-full px-2 sm:px-3 py-1.5 sm:py-2 border border-gray-300 rounded text-sm"
                                 />
                                 <button
                                     onClick={createCustomer}
                                     disabled={!newCustomer.name || loading}
-                                    className="w-full px-4 py-2 bg-orange-500 text-white rounded hover:bg-orange-600 transition-colors disabled:opacity-50"
+                                    className="w-full px-3 sm:px-4 py-2 bg-orange-500 text-white rounded hover:bg-orange-600 transition-colors disabled:opacity-50 text-sm sm:text-base"
                                 >
                                     {loading ? 'Creating...' : 'Create Customer'}
                                 </button>
@@ -1773,7 +1782,7 @@ const POS: React.FC<POSProps> = ({ onBack }) => {
 
                         <button
                             onClick={() => setShowCustomerModal(false)}
-                            className="mt-4 w-full px-4 py-2 bg-gray-500 text-white rounded hover:bg-gray-600 transition-colors"
+                            className="mt-3 sm:mt-4 w-full px-3 sm:px-4 py-2 bg-gray-500 text-white rounded hover:bg-gray-600 transition-colors text-sm sm:text-base"
                         >
                             Cancel
                         </button>
@@ -1783,17 +1792,17 @@ const POS: React.FC<POSProps> = ({ onBack }) => {
 
             {/* Payment Modal */}
             {showPaymentModal && (
-                <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-                    <div className="bg-white rounded-lg p-6 w-96">
-                        <h3 className="text-lg font-bold mb-4">Payment</h3>
+                <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-2 sm:p-4">
+                    <div className="bg-white rounded-lg p-4 sm:p-6 w-full max-w-sm sm:max-w-md lg:w-96">
+                        <h3 className="text-base sm:text-lg font-bold mb-3 sm:mb-4">Payment</h3>
                         
-                        <div className="space-y-4">
+                        <div className="space-y-3 sm:space-y-4">
                             <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-1">Payment Method</label>
+                                <label className="block text-xs sm:text-sm font-medium text-gray-700 mb-1">Payment Method</label>
                                 <select
                                     value={paymentMethod}
                                     onChange={(e) => setPaymentMethod(e.target.value)}
-                                    className="w-full px-3 py-2 border border-gray-300 rounded"
+                                    className="w-full px-2 sm:px-3 py-1.5 sm:py-2 border border-gray-300 rounded text-sm"
                                 >
                                     <option value="cash">Cash</option>
                                     <option value="card">Card</option>
@@ -1802,36 +1811,38 @@ const POS: React.FC<POSProps> = ({ onBack }) => {
                             </div>
 
                             <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-1">Amount Paid</label>
+                                <label className="block text-xs sm:text-sm font-medium text-gray-700 mb-1">Amount Paid</label>
                                 <input
-                                    type="number"
+                                    type="text"
+                                    inputMode="decimal"
+                                    pattern="^\\d*(\\.\\d{0,2})?$"
                                     step="0.01"
                                     value={paidAmount}
                                     onChange={(e) => setPaidAmount(parseFloat(e.target.value) || 0)}
-                                    className="w-full px-3 py-2 border border-gray-300 rounded"
+                                    className="w-full px-2 sm:px-3 py-1.5 sm:py-2 border border-gray-300 rounded text-sm"
                                 />
                             </div>
 
                             <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-1">Reference (optional)</label>
+                                <label className="block text-xs sm:text-sm font-medium text-gray-700 mb-1">Reference (optional)</label>
                                 <input
                                     type="text"
                                     value={paymentReference}
                                     onChange={(e) => setPaymentReference(e.target.value)}
-                                    className="w-full px-3 py-2 border border-gray-300 rounded"
+                                    className="w-full px-2 sm:px-3 py-1.5 sm:py-2 border border-gray-300 rounded text-sm"
                                 />
                             </div>
 
-                            <div className="bg-gray-50 p-3 rounded">
-                                <div className="flex justify-between mb-1">
+                            <div className="bg-gray-50 p-2 sm:p-3 rounded">
+                                <div className="flex justify-between mb-1 text-sm">
                                     <span>Total:</span>
                                     <span>${grandTotal.toFixed(2)}</span>
                                 </div>
-                                <div className="flex justify-between mb-1">
+                                <div className="flex justify-between mb-1 text-sm">
                                     <span>Paid:</span>
                                     <span>${paidAmount.toFixed(2)}</span>
                                 </div>
-                                <div className="flex justify-between font-semibold">
+                                <div className="flex justify-between font-semibold text-sm">
                                     <span>Balance:</span>
                                     <span className={balance > 0 ? 'text-red-600' : 'text-green-600'}>
                                         ${balance.toFixed(2)}
@@ -1840,17 +1851,17 @@ const POS: React.FC<POSProps> = ({ onBack }) => {
                             </div>
                         </div>
 
-                        <div className="flex gap-2 mt-6">
+                        <div className="flex flex-col sm:flex-row gap-2 mt-4 sm:mt-6">
                             <button
                                 onClick={() => setShowPaymentModal(false)}
-                                className="flex-1 px-4 py-2 bg-gray-500 text-white rounded hover:bg-gray-600 transition-colors"
+                                className="flex-1 px-3 sm:px-4 py-2 bg-gray-500 text-white rounded hover:bg-gray-600 transition-colors text-sm sm:text-base"
                             >
                                 Cancel
                             </button>
                             <button
                                 onClick={processSale}
                                 disabled={loading}
-                                className="flex-1 px-4 py-2 bg-orange-500 text-white rounded hover:bg-orange-600 transition-colors disabled:opacity-50"
+                                className="flex-1 px-3 sm:px-4 py-2 bg-orange-500 text-white rounded hover:bg-orange-600 transition-colors disabled:opacity-50 text-sm sm:text-base"
                             >
                                 {loading ? 'Processing...' : 'Complete Sale'}
                             </button>

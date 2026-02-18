@@ -1,0 +1,15 @@
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+
+    # Redirect the project root to public/
+    RewriteRule ^$ public/ [L]
+
+    # Rewrite everything else to public/
+    RewriteRule (.*) public/$1 [L]
+</IfModule>
+
+
+
+
+
+

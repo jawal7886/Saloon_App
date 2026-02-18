@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { api } from '../../api/client';
 
 interface Barber {
     id: string;
@@ -25,6 +26,7 @@ const BarberManagement: React.FC<BarberManagementProps> = ({ getCsrfToken }) => 
     const [loading, setLoading] = useState(false);
     const [message, setMessage] = useState('');
     const [messageType, setMessageType] = useState<'success' | 'error'>('success');
+    const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
     
     // Form states
     const [showForm, setShowForm] = useState(false);
@@ -70,16 +72,12 @@ const BarberManagement: React.FC<BarberManagementProps> = ({ getCsrfToken }) => 
     const fetchBarbers = async () => {
         setLoading(true);
         try {
-            const response = await fetch('/api/admin/barbers', {
-                method: 'GET',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'Accept': 'application/json',
-                } as HeadersInit,
-            });
-
-            if (response.ok) {
-                const data = await response.json();
+            // Ensure stale validation state doesn't affect list fetching
+            setFieldErrors({});
+            // Do not validate form when simply fetching the list
+            const response = await api.get('/admin/barbers');
+            if (response.status === 200) {
+                const data = response.data;
                 // Map database fields to React component fields
                 const mappedBarbers = data.map((barber: any) => ({
                     id: barber.id.toString(),
@@ -169,19 +167,24 @@ const BarberManagement: React.FC<BarberManagementProps> = ({ getCsrfToken }) => 
         setLoading(true);
 
         try {
-            const url = editingBarber ? `/api/admin/barbers/${editingBarber.id}` : '/api/admin/barbers';
+            const url = editingBarber ? `/admin/barbers/${editingBarber.id}` : '/admin/barbers';
             const method = editingBarber ? 'PUT' : 'POST';
 
-            const response = await fetch(url, {
-                method,
-                headers: {
-                    'Content-Type': 'application/json',
-                    'Accept': 'application/json',
-                },
-                body: JSON.stringify(formData)
-            });
+            // Map frontend form fields to backend contract explicitly
+            const payload: any = {
+                name: formData.name?.trim(),
+                position: formData.title?.trim() || undefined,
+                bio: formData.bio?.trim() || undefined,
+                image: formData.image || undefined,
+                experience: formData.experience?.trim() || undefined,
+                specialties: formData.specialty ? [formData.specialty.trim()] : undefined,
+                social_media: formData.social_media,
+                is_active: !!formData.isActive,
+            };
 
-            if (response.ok) {
+            const response = await api.request({ url, method, data: payload });
+
+            if (response.status >= 200 && response.status < 300) {
                 setMessage(editingBarber ? 'Barber updated successfully!' : 'Barber added successfully!');
                 setMessageType('success');
                 setShowForm(false);
@@ -190,14 +193,36 @@ const BarberManagement: React.FC<BarberManagementProps> = ({ getCsrfToken }) => 
                 
                 setTimeout(() => setMessage(''), 3000);
             } else {
-                const errorData = await response.json();
-                setMessage(errorData.error || 'Error saving barber');
+                const errorData = (response as any).data;
+                // Prefer Laravel validation messages if present
+                if (errorData?.errors) {
+                    const firstKey = Object.keys(errorData.errors)[0];
+                    const firstMsg = errorData.errors[firstKey]?.[0] || 'Validation error';
+                    setMessage(firstMsg);
+                } else if (typeof errorData?.message === 'string') {
+                    setMessage(errorData.message);
+                } else if (typeof errorData?.error === 'string') {
+                    setMessage(errorData.error);
+                } else {
+                    setMessage('Error saving barber');
+                }
                 setMessageType('error');
                 setTimeout(() => setMessage(''), 5000);
             }
-        } catch (error) {
+        } catch (error: any) {
             console.error('Error saving barber:', error);
-            setMessage('Error saving barber');
+            const data = error?.response?.data;
+            if (data?.errors) {
+                const firstKey = Object.keys(data.errors)[0];
+                const firstMsg = data.errors[firstKey]?.[0] || 'Validation error';
+                setMessage(firstMsg);
+            } else if (typeof data?.message === 'string') {
+                setMessage(data.message);
+            } else if (typeof data?.error === 'string') {
+                setMessage(data.error);
+            } else {
+                setMessage('Error saving barber');
+            }
             setMessageType('error');
             setTimeout(() => setMessage(''), 5000);
         } finally {
@@ -227,21 +252,14 @@ const BarberManagement: React.FC<BarberManagementProps> = ({ getCsrfToken }) => 
 
         setLoading(true);
         try {
-            const response = await fetch(`/api/admin/barbers/${barberId}`, {
-                method: 'DELETE',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'Accept': 'application/json',
-                },
-            });
-
-            if (response.ok) {
+            const response = await api.delete(`/admin/barbers/${barberId}`);
+            if (response.status >= 200 && response.status < 300) {
                 setMessage('Barber deleted successfully!');
                 setMessageType('success');
                 await fetchBarbers();
                 setTimeout(() => setMessage(''), 3000);
             } else {
-                const errorData = await response.json();
+                const errorData = (response as any).data;
                 setMessage(errorData.error || 'Error deleting barber');
                 setMessageType('error');
                 setTimeout(() => setMessage(''), 5000);
@@ -262,24 +280,15 @@ const BarberManagement: React.FC<BarberManagementProps> = ({ getCsrfToken }) => 
             const barber = barbers.find(b => b.id === barberId);
             if (!barber) return;
 
-            const response = await fetch(`/api/admin/barbers/${barberId}`, {
-                method: 'PUT',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'Accept': 'application/json',
-                },
-                body: JSON.stringify({
-                    isActive: !barber.isActive
-                })
-            });
+            const response = await api.put(`/admin/barbers/${barberId}`, { is_active: !barber.isActive });
 
-            if (response.ok) {
+            if (response.status >= 200 && response.status < 300) {
                 await fetchBarbers();
                 setMessage('Barber status updated successfully!');
                 setMessageType('success');
                 setTimeout(() => setMessage(''), 3000);
             } else {
-                const errorData = await response.json();
+                const errorData = (response as any).data;
                 setMessage(errorData.error || 'Error updating barber status');
                 setMessageType('error');
                 setTimeout(() => setMessage(''), 5000);
@@ -359,6 +368,9 @@ const BarberManagement: React.FC<BarberManagementProps> = ({ getCsrfToken }) => 
                                         placeholder="Enter barber name"
                                         required
                                     />
+                                    {fieldErrors.name && (
+                                        <div className="text-red-600 text-xs mt-1">{fieldErrors.name}</div>
+                                    )}
                                 </div>
                                 <div>
                                     <label className="block text-sm font-medium text-gray-700 mb-2">
@@ -372,6 +384,9 @@ const BarberManagement: React.FC<BarberManagementProps> = ({ getCsrfToken }) => 
                                         placeholder="e.g., Master Barber, Creative Stylist"
                                         required
                                     />
+                                    {fieldErrors.title && (
+                                        <div className="text-red-600 text-xs mt-1">{fieldErrors.title}</div>
+                                    )}
                                 </div>
                                 <div>
                                     <label className="block text-sm font-medium text-gray-700 mb-2">
@@ -382,9 +397,12 @@ const BarberManagement: React.FC<BarberManagementProps> = ({ getCsrfToken }) => 
                                         value={formData.experience}
                                         onChange={(e) => handleFormChange('experience', e.target.value)}
                                         className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#D4AF37] focus:border-[#D4AF37] transition-colors"
-                                        placeholder="e.g., 5+ years, 8+ years"
+                                        placeholder="e.g., 5 years, 5+ years, 1-2 years"
                                         required
                                     />
+                                    {fieldErrors.experience && (
+                                        <div className="text-red-600 text-xs mt-1">{fieldErrors.experience}</div>
+                                    )}
                                 </div>
                                 <div>
                                     <label className="block text-sm font-medium text-gray-700 mb-2">
@@ -398,6 +416,9 @@ const BarberManagement: React.FC<BarberManagementProps> = ({ getCsrfToken }) => 
                                         placeholder="e.g., Classic cuts & beard styling"
                                         required
                                     />
+                                    {fieldErrors.specialty && (
+                                        <div className="text-red-600 text-xs mt-1">{fieldErrors.specialty}</div>
+                                    )}
                                 </div>
                                 <div className="md:col-span-2">
                                     <label className="block text-sm font-medium text-gray-700 mb-2">Photo</label>

@@ -488,8 +488,15 @@ const Gallery = ({ salonDetails }: GalleryProps) => {
                                 </label>
                                 <input
                                     type="number"
+                                    inputMode="numeric"
+                                    min={0}
+                                    step={1}
                                     value={formData.sort_order}
-                                    onChange={(e) => handleFormChange('sort_order', parseInt(e.target.value) || 0)}
+                                    onChange={(e) => {
+                                        const v = e.target.value;
+                                        const n = v === '' ? 0 : Math.max(0, parseInt(v, 10) || 0);
+                                        handleFormChange('sort_order', n);
+                                    }}
                                     className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#D4AF37] focus:border-transparent"
                                     placeholder="0"
                                 />
